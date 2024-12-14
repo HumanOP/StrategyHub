@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+typing_extensions==4.12.2
+pandas==2.2.2

@@ -10,10 +10,13 @@ def get_token(symbol, exchange):
     """
     cache_key = f"{symbol}-{exchange}"
     # Attempt to retrieve from cache
+    # print(cache_key)
     if cache_key in token_cache:
+        # print("if")
         return token_cache[cache_key]
     else:
         # Query database if not in cache
+        # print("else")
         token = get_token_dbquery(symbol, exchange)
         # Cache the result for future requests
         if token is not None:
@@ -26,7 +29,7 @@ def get_token_dbquery(symbol, exchange):
     """
     
     try:
-        sym_token = SymToken.query.filter_by(symbol=symbol, exchange=exchange).first()
+        sym_token = SymToken.query.filter_by(brsymbol=symbol, brexchange=exchange).first()
         if sym_token:
             return sym_token.token
         else:

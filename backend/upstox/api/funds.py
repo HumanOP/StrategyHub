@@ -62,6 +62,7 @@ def get_margin_data(auth_token):
             "m2mrealized": "{:.2f}".format(total_realised),
             "utiliseddebits": "{:.2f}".format(total_used_margin),
         }
+        # print(processed_margin_data)
         return processed_margin_data
     except KeyError:
         # Return an empty dictionary in case of unexpected data structure

@@ -11,6 +11,7 @@ import HoldingsPage from "./pages/HoldingsPage";
 import UpstoxCallback from "./components/call_handler/UpstoxCallback";
 import Navbar from "./components/navbars/Navbar";
 
+
 function App() {
   return (
     <div className="App">

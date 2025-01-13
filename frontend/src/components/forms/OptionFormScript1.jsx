@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { submitOptionForm } from "../../services/apiService";
 
-const OptionForm = () => {
+const OptionFormScript1 = ({ onSubmit }) => {
   const [formData, setFormData] = useState({
+    scriptName: "Script1",
     underlyingName: "",
     exchange: "",
     strikePrice: "",
@@ -15,6 +16,10 @@ const OptionForm = () => {
     tp: "",
     trailTpStep: "",
     trailTp: "",
+    gridTopLevel: "",
+    gridBottomLevel: "",
+    gridInterval: "",
+    sqoffEndTime: "",
   });
 
   const handleChange = (e) => {
@@ -24,8 +29,14 @@ const OptionForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    console.log("check", formData);
+    const authToken = sessionStorage.getItem("authToken");
+    formData.authToken = authToken;
+    // filteredFormData.append("auth_token", auth_token);
+
     try {
       // Replace the URL with your actual backend endpoint
+      // const response = await submitOptionForm(formDataObject);
       const response = await submitOptionForm(formData);
 
       if (!response.data) {
@@ -34,6 +45,8 @@ const OptionForm = () => {
 
       alert("Form submitted successfully!");
       setFormData({
+        authToken: "",
+        scriptName: "Script1",
         underlyingName: "",
         exchange: "",
         strikePrice: "",
@@ -46,7 +59,13 @@ const OptionForm = () => {
         tp: "",
         trailTpStep: "",
         trailTp: "",
+        gridTopLevel: "",
+        gridBottomLevel: "",
+        gridInterval: "",
+        sqoffEndTime: "",
       });
+
+      onSubmit()
     } catch (error) {
       console.log(error);
       alert("An error occurred while submitting the form: " + error.message);
@@ -119,7 +138,7 @@ const OptionForm = () => {
       <div style={styles.formGroup}>
         <label style={styles.label}>Strike Price:</label>
         <input
-          type="number"
+          type="float"
           name="strikePrice"
           value={formData.strikePrice}
           onChange={handleChange}
@@ -228,6 +247,47 @@ const OptionForm = () => {
           style={styles.input}
         />
       </div>
+      <div style={styles.formGroup}>
+        <label style={styles.label}>Grid Top Level:</label>
+        <input
+          type="number"
+          name="gridTopLevel"
+          value={formData.gridTopLevel}
+          onChange={handleChange}
+          style={styles.input}
+        />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={styles.label}>Grid Bottom Level:</label>
+        <input
+          type="number"
+          name="gridBottomLevel"
+          value={formData.gridBottomLevel}
+          onChange={handleChange}
+          style={styles.input}
+        />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={styles.label}>Grid Interval:</label>
+        <input
+          type="number"
+          name="gridInterval"
+          value={formData.gridInterval}
+          onChange={handleChange}
+          style={styles.input}
+        />
+      </div>
+      <div style={styles.formGroup}>
+        <label style={styles.label}>Sqoff End Time:</label>
+        <input
+          type="time"
+          name="sqoffEndTime"
+          value={formData.sqoffEndTime}
+          onChange={handleChange}
+          style={styles.input}
+        />
+      </div>
+
       <button type="submit" style={styles.button}>
         Submit
       </button>
@@ -235,4 +295,4 @@ const OptionForm = () => {
   );
 };
 
-export default OptionForm;
+export default OptionFormScript1;

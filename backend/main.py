@@ -22,6 +22,8 @@ from market_data.write_market_data import start_init
 
 from multiprocessing import Process, Manager
 
+import threading
+
 def write_hello_world_to_file(file_path: str):
     with open(file_path, 'w') as file:
         file.write("Hello, World!")
@@ -33,7 +35,7 @@ async def lifespan(app: FastAPI):
     print("Starting the server...")
     init_db()
     ### remember to uncomment this !!!!!!!
-    # master_contract_download()
+    threading.Thread(target=master_contract_download).start()
 
     
     init_manager()

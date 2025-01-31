@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from fastapi.responses import StreamingResponse
 
@@ -18,7 +18,47 @@ import queue
 
 
 
+
+
 router = APIRouter(tags=["Run Script"])
+
+@router.get("/temp")
+async def temp():
+    return {"message": "Hello World"}
+
+
+class TradingViewPayload(BaseModel):
+    symbol: str
+    price: float
+    condition: str
+    alert_message: str
+
+@router.post("/webhook")
+async def webhook(payload: TradingViewPayload, request: Request):
+    # Log the incoming request for debugging
+    print(f"Received webhook: {payload}")
+    print(f"Request headers:  {request.headers}")
+    print(f"Request :  {request}")
+
+    # Optional: You can verify the authenticity of the request here
+    # Example: Verify if the request contains a specific token or secret
+    secret_token = "your-secret-token"
+    received_token = request.headers.get("X-Webhook-Secret")
+
+    if received_token != secret_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    # Process the payload
+    if payload.condition == "buy":
+        print(f"Trigger Buy action for {payload.symbol} at {payload.price}")
+    elif payload.condition == "sell":
+        print(f"Trigger Sell action for {payload.symbol} at {payload.price}")
+    else:
+        print(f"Unknown condition: {payload.condition}")
+
+    # Respond to TradingView
+    return {"status": "OK"}
+
 
 manager = None
 manDict = None

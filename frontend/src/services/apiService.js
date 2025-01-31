@@ -30,15 +30,15 @@ export const getRequest = async (url, params = {}, useAuth = true) => {
     params, // Pass query parameters
   };
 
-  if (useAuth) {
-    const authToken = sessionStorage.getItem("authToken");
-    if (authToken) {
-      config.headers = {
-        Authorization: `Bearer ${authToken}`,
-      };
-    }
-  }
-  console.log(config);
+  // if (useAuth) {
+  //   const authToken = sessionStorage.getItem("authToken");
+  //   if (authToken) {
+  //     config.headers = {
+  //       Authorization: `Bearer ${authToken}`,
+  //     };
+  //   }
+  // }
+  // console.log(config);
   const response = await apiClient.get(url, config);
   return response.data;
 };
@@ -95,7 +95,7 @@ export const fetchMarginData = async () => {
 export const fetchOptionForms = async () => {
   return getRequest("/get_option_forms", {}, false); // Defaults to include authToken
 };
-// Example API: Submit a form (does not use authToken)
+
 export const submitOptionForm = async (formData) => {
   return postRequest("/submit_option_form", formData, false);
 };

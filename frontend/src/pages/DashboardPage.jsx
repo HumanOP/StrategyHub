@@ -133,46 +133,6 @@ function DashboardPage() {
 
     const eventList = Object.values(events);
 
-
-    //   const [events, setEvents] = useState({});
-
-    //   useEffect(() => {
-    //     // Create a connection to the SSE endpoint
-    //     const eventSource = new EventSource("http://localhost:8000/lolbhai_abhi_ke_lie");
-
-    //     // Listen for incoming SSE messages
-    //     eventSource.onmessage = (event) => {
-    //       // Parse the event data
-    //       const newEvent = JSON.parse(event.data);
-
-    //       // Update or add the event based on the script_id
-    //       setEvents((prevEvents) => {
-    //         // Clone the previous events to avoid direct mutation
-    //         const updatedEvents = { ...prevEvents };
-
-    //         // Update the event for the specific script_id
-    //         updatedEvents[newEvent.script_id] = newEvent;
-
-    //         return updatedEvents;
-    //       });
-
-    //       // Optionally log the event for debugging purposes
-    //       console.log("newEvent", newEvent);
-    //     };
-
-    //     // Handle errors from the SSE connection
-    //     eventSource.onerror = () => {
-    //       console.error("SSE connection failed. Reconnecting...");
-    //       eventSource.close();
-    //     };
-
-    //     // Cleanup when the component unmounts
-    //     return () => {
-    //       eventSource.close();
-    //     };
-    //   }, []);
-
-
     if (loading && authToken) {
         return <div>Loading...</div>;
     }

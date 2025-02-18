@@ -127,13 +127,13 @@ async def submit_form(data: ScriptData):
     
     # print(manDict)
     
-    temp = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
-    print(temp)
+    # temp = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
+    # print(temp)
     
     
-    data.authToken = None
-    data.scriptID = temp
-    form_data_store.append(data)
+    # data.authToken = None
+    # data.scriptID = temp
+    # form_data_store.append(data)
     print(data)
     # threading.Thread(target=temp_func, args=(auth_token, data, manDict)).start()
     # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)

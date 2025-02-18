@@ -26,70 +26,70 @@ export const getTradeBook = async (auth) => getApiResponse("/v2/order/trades/get
 export const getPositions = async (auth) => getApiResponse("/v2/portfolio/short-term-positions", auth);
 export const getHoldings = async (auth) => getApiResponse("/v2/portfolio/long-term-holdings", auth);
 
-export const placeOrder = async (data, auth) => {
-  try {
-    const response = await axios.post(`${BASE_URL}/v2/order/place`, JSON.stringify(data), {
-      headers: {
-        Authorization: `Bearer ${auth}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Order Placement Error:", error.response?.data || error.message);
-    return null;
-  }
-};
+// export const placeOrder = async (data, auth) => {
+//   try {
+//     const response = await axios.post(`${BASE_URL}/v2/order/place`, JSON.stringify(data), {
+//       headers: {
+//         Authorization: `Bearer ${auth}`,
+//         "Content-Type": "application/json",
+//         Accept: "application/json",
+//       },
+//     });
+//     return response.data;
+//   } catch (error) {
+//     console.error("Order Placement Error:", error.response?.data || error.message);
+//     return null;
+//   }
+// };
 
-export const cancelOrder = async (orderId, auth) => {
-  try {
-    const response = await axios.delete(`${BASE_URL}/v2/order/cancel?order_id=${orderId}`, {
-      headers: {
-        Authorization: `Bearer ${auth}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Cancel Order Error:", error.response?.data || error.message);
-    return null;
-  }
-};
+// export const cancelOrder = async (orderId, auth) => {
+//   try {
+//     const response = await axios.delete(`${BASE_URL}/v2/order/cancel?order_id=${orderId}`, {
+//       headers: {
+//         Authorization: `Bearer ${auth}`,
+//         "Content-Type": "application/json",
+//         Accept: "application/json",
+//       },
+//     });
+//     return response.data;
+//   } catch (error) {
+//     console.error("Cancel Order Error:", error.response?.data || error.message);
+//     return null;
+//   }
+// };
 
-export const modifyOrder = async (data, auth) => {
-  try {
-    const response = await axios.put(`${BASE_URL}/v2/order/modify`, JSON.stringify(data), {
-      headers: {
-        Authorization: `Bearer ${auth}`,
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-    });
-    return response.data;
-  } catch (error) {
-    console.error("Modify Order Error:", error.response?.data || error.message);
-    return null;
-  }
-};
+// export const modifyOrder = async (data, auth) => {
+//   try {
+//     const response = await axios.put(`${BASE_URL}/v2/order/modify`, JSON.stringify(data), {
+//       headers: {
+//         Authorization: `Bearer ${auth}`,
+//         "Content-Type": "application/json",
+//         Accept: "application/json",
+//       },
+//     });
+//     return response.data;
+//   } catch (error) {
+//     console.error("Modify Order Error:", error.response?.data || error.message);
+//     return null;
+//   }
+// };
 
-export const cancelAllOrders = async (auth) => {
-  const orderBook = await getOrderBook(auth);
-  if (!orderBook || orderBook.status !== "success") return { canceled: [], failed: [] };
+// export const cancelAllOrders = async (auth) => {
+//   const orderBook = await getOrderBook(auth);
+//   if (!orderBook || orderBook.status !== "success") return { canceled: [], failed: [] };
 
-  const ordersToCancel = orderBook.data?.filter(order => ["open", "trigger pending"].includes(order.status)) || [];
-  const canceledOrders = [];
-  const failedCancellations = [];
+//   const ordersToCancel = orderBook.data?.filter(order => ["open", "trigger pending"].includes(order.status)) || [];
+//   const canceledOrders = [];
+//   const failedCancellations = [];
 
-  for (const order of ordersToCancel) {
-    const response = await cancelOrder(order.order_id, auth);
-    if (response?.status === "success") {
-      canceledOrders.push(order.order_id);
-    } else {
-      failedCancellations.push(order.order_id);
-    }
-  }
+//   for (const order of ordersToCancel) {
+//     const response = await cancelOrder(order.order_id, auth);
+//     if (response?.status === "success") {
+//       canceledOrders.push(order.order_id);
+//     } else {
+//       failedCancellations.push(order.order_id);
+//     }
+//   }
 
-  return { canceled: canceledOrders, failed: failedCancellations };
-};
+//   return { canceled: canceledOrders, failed: failedCancellations };
+// };

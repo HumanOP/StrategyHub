@@ -9,7 +9,7 @@ from google.protobuf.json_format import MessageToDict
 import time
 
 import os
-import marketData_pb2 as pb
+import data_and_script.marketData_pb2 as pb
 import pandas as pd
 from pytz import timezone
 

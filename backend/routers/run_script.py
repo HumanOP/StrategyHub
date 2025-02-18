@@ -1,0 +1,396 @@
+from fastapi import APIRouter, HTTPException, Request
+
+from fastapi.responses import StreamingResponse
+
+from multiprocessing import Manager
+
+from pydantic import BaseModel
+from typing import List, Optional
+from datetime import datetime
+
+from data_and_script.script_data_starter import subscribe_market_and_add_script
+
+import anyio
+
+import asyncio
+import threading
+import queue
+
+
+
+
+
+router = APIRouter(tags=["Run Script"])
+
+@router.get("/temp")
+async def temp():
+    return {"message": "Hello World"}
+
+
+class TradingViewPayload(BaseModel):
+    symbol: str
+    price: float
+    condition: str
+    alert_message: str
+
+@router.post("/webhook")
+async def webhook(payload: TradingViewPayload, request: Request):
+    # Log the incoming request for debugging
+    print(f"Received webhook: {payload}")
+    print(f"Request headers:  {request.headers}")
+    print(f"Request :  {request}")
+
+    # Optional: You can verify the authenticity of the request here
+    # Example: Verify if the request contains a specific token or secret
+    secret_token = "your-secret-token"
+    received_token = request.headers.get("X-Webhook-Secret")
+
+    if received_token != secret_token:
+        raise HTTPException(status_code=403, detail="Forbidden")
+
+    # Process the payload
+    if payload.condition == "buy":
+        print(f"Trigger Buy action for {payload.symbol} at {payload.price}")
+    elif payload.condition == "sell":
+        print(f"Trigger Sell action for {payload.symbol} at {payload.price}")
+    else:
+        print(f"Unknown condition: {payload.condition}")
+
+    # Respond to TradingView
+    return {"status": "OK"}
+
+
+manager = None
+manDict = None
+scriptDict = {}
+
+frontend_to_server_dict = {}
+
+script_to_server_queue = asyncio.Queue()
+
+def init_manager():
+    global manager
+    global manDict
+    global scriptDict
+    manager = Manager()
+    manDict = manager.dict()  
+
+
+def shutdown_manager_and_scripts():
+    global manager
+    global scriptDict
+
+    for _, script in scriptDict.items():
+        script.terminate()
+
+    manager.shutdown()
+    print("Manager and scripts terminated successfully.")
+
+
+class ScriptData(BaseModel):
+    authToken: Optional[str] = None
+    scriptID: Optional[str] = None
+    scriptName: str
+    underlyingName: str
+    exchange: str
+    strikePrice: float
+    optionType: str
+    expiry: str
+    quantity: Optional[int] = None
+    sl: Optional[float] = None
+    trailSlStep: Optional[float] = None
+    trailSl: Optional[float] = None
+    tp: Optional[float] = None
+    trailTpStep: Optional[float] = None
+    trailTp: Optional[float] = None
+    gridTopLevel: Optional[float] = None
+    gridBottomLevel: Optional[float] = None
+    gridInterval: Optional[float] = None
+    sqoffEndTime: Optional[str] = None
+
+
+form_data_store: List[ScriptData] = []
+
+
+
+@router.post("/submit_option_form")
+async def submit_form(data: ScriptData):
+    global scriptDict
+    global frontend_to_server_dict
+    global manDict
+    auth_token = data.authToken
+
+    print("Form Data Received:")
+    print(data)
+    
+    
+    
+    # print(manDict)
+    
+    # temp = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
+    # print(temp)
+    
+    
+    # data.authToken = None
+    # data.scriptID = temp
+    # form_data_store.append(data)
+    print(data)
+    # threading.Thread(target=temp_func, args=(auth_token, data, manDict)).start()
+    # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
+    
+    return {"message": "Form submitted successfully!", "data": data}
+
+
+
+
+@router.get("/get_option_forms")
+async def get_forms():
+    return form_data_store
+
+
+
+async def event_from_script():
+    while True:
+        event = await script_to_server_queue.get()
+        yield f"{{data: {event}\n\n}}"
+
+@router.get("/send_sse_to_frontend_from_server")
+async def send_sse_to_frontend_from_server():
+    return StreamingResponse(event_from_script(), media_type="text/event-stream")
+
+class Payload(BaseModel):
+    script_id: str
+    type: str
+    message: str
+    timestamp: str
+    data: dict
+
+@router.post("/get_sse_from_script_to_server")
+async def get_sse_from_script_to_server(payload: Payload):    
+    await script_to_server_queue.put(payload.model_dump())
+
+    return {"message": "Data received successfully!"}
+
+
+
+
+@router.get("/lolbhai_abhi_ke_lie")
+async def stream_events():
+    async def event_generator():
+        while True:
+            # Wait for data in the queue
+            data = await script_to_server_queue.get()
+            # Ensure the data is a JSON string
+            yield f"data: {json.dumps(data)}\n\n"
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+# import json
+# def put_event_in_queue(script_id, event):
+#     global frontend_to_server_dict
+#     """Add an event to the queue synchronously."""
+#     if script_id not in frontend_to_server_dict:
+#         raise KeyError(f"Script ID {script_id} not found.")
+    
+#     frontend_to_server_dict[script_id].put(json.loads(event))
+
+# @router.post("/send_event_to_server_from_frontend")
+# async def send_event_to_server_from_fronted(script_id, event: str):
+#     try:
+#         # Add event to the queue in a thread-safe way
+#         print(event)
+#         await anyio.to_thread.run_sync(put_event_in_queue, script_id, event)
+#         return {"message": "Event added successfully"}
+#     except KeyError:
+#         raise HTTPException(status_code=404, detail="Script ID not found.")
+
+
+
+# def get_event_from_queue(script_id):
+#     global frontend_to_server_dict
+#     """Fetch an event from the queue synchronously."""
+#     return frontend_to_server_dict[script_id].get()
+
+# async def event_from_frontend(script_id):
+#     while True:
+#     # for _ in range(20):
+#         # Use anyio to call the synchronous queue method in a thread-safe manner
+#         event = await anyio.to_thread.run_sync(get_event_from_queue, script_id)
+#         # print(event)
+#         yield f"{{data: {event}\n\n}}"
+
+# @router.get("/get_sse_from_server_to_script")
+# async def get_sse_from_server_to_script(script_id: str):
+#     return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
+
+
+
+
+import json
+def put_event_in_queue(script_id, event):
+    global frontend_to_server_dict
+    """Add an event to the queue synchronously."""
+    if script_id not in frontend_to_server_dict:
+        raise KeyError(f"Script ID {script_id} not found.")
+    
+    frontend_to_server_dict[script_id].put(json.loads(event))
+
+
+class DataRequest(BaseModel):
+    key: str
+    data: str
+
+
+@router.post("/send_event_to_server_from_frontend")
+async def send_event_to_server_from_fronted(request: DataRequest):
+    global frontend_to_server_dict
+    print("datarecived")
+    key = request.key
+    data = request.data
+
+    # Create a new queue if key doesn't exist in the shared dictionary
+    if key not in frontend_to_server_dict:
+        frontend_to_server_dict[key] = queue.Queue()
+
+    # Put the data into the queue
+    frontend_to_server_dict[key].put(data)
+
+    return {"message": "Data added successfully"}
+    # try:
+    #     # Add event to the queue in a thread-safe way
+    #     print(event)
+    #     await anyio.to_thread.run_sync(put_event_in_queue, script_id, event)
+    #     return {"message": "Event added successfully"}
+    # except KeyError:
+    #     raise HTTPException(status_code=404, detail="Script ID not found.")
+
+
+
+def get_event_from_queue(script_id):
+    global frontend_to_server_dict
+    """Fetch an event from the queue synchronously."""
+    return frontend_to_server_dict[script_id].get()
+
+
+# import asyncio
+
+def get_event_from_queue_non_blocking(script_id):
+    global frontend_to_server_dict
+    if script_id not in frontend_to_server_dict:
+        raise KeyError(f"Script ID {script_id} not found.")
+    try:
+        # Try fetching without blocking
+        return frontend_to_server_dict[script_id].get_nowait()
+    except queue.Empty:
+        return None
+
+async def event_from_frontend(script_id):
+    # while True:
+    for i in range(5):
+        # event = await anyio.to_thread.run_sync(get_event_from_queue, script_id)
+        # yield f"{{data: {event}\n\n}}"
+        event = await anyio.to_thread.run_sync(get_event_from_queue_non_blocking, script_id)
+        if event is not None:
+            print(event)
+            yield f"{json.dumps(event)}\n"
+        await asyncio.sleep(0.5) 
+        
+# Glock =         
+import time
+def event_stream(key: str):
+    global frontend_to_server_dict
+    q = frontend_to_server_dict.get(key)
+    print("key is ", key)
+    
+    if not q:
+        raise HTTPException(status_code=404, detail="Key not found")
+
+    # Create a generator that simulates SSE stream
+    print("data streaming")
+    def generate_sse():
+        while True:
+            try:
+                print("data jaa raha hai ")
+                # Wait until there's data in the queue
+                # data = q.get(timeout=60)  # Timeout after 60 seconds (optional)
+                data = q.get(timeout=5)  # Timeout after 60 seconds (optional)
+                if data:
+                    print("yeild hone vala hai  hai ")
+                    # Format as SSE (data: <value>\n\n)
+                    yield f"data: {data}\n\n"
+            except queue.Empty:
+                print("queue empty")
+                time.sleep(1)
+                # If queue is empty, continue waiting for new data
+                continue
+
+    return generate_sse()
+
+        
+
+@router.get("/get_sse_from_server_to_script")
+async def get_sse_from_server_to_script(script_id: str):
+    global frontend_to_server_dict
+    # Create or fetch the queue for this key
+    print("data manga hai script ne")
+    if script_id not in frontend_to_server_dict:
+        frontend_to_server_dict[script_id] = queue.Queue()
+
+    # Use StreamingResponse and set correct headers for SSE
+    response = StreamingResponse(event_stream(script_id), media_type="text/event-stream")
+
+    # Ensure proper SSE headers are set
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Connection"] = "keep-alive"
+    response.headers["Content-Type"] = "text/event-stream"
+
+    return response  
+    
+    
+    
+    
+    
+    # ################################
+    # global frontend_to_server_dict
+    # frontend_to_server_dict["1234"] = queue.Queue()
+    # for i in range(5):
+    #     frontend_to_server_dict["1234"].put({"data": i})
+    # ################################
+
+    # return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# import time 
+# async def event_from_frontend(script_id):
+#     # for i in range (100):
+#     #     # time.sleep(1)
+        
+#     #     event = await frontend_to_server_dict[script_id].get()
+#     #     yield f"{{data: {i}\n\n}}"
+#     while True:
+#         event = await frontend_to_server_dict[script_id].get()
+#         # event = frontend_to_server_dict[script_id].get()
+#         yield f"{{data: {event}\n\n}}"
+
+# @router.get("/get_sse_from_server_to_script")
+# async def get_sse_from_server_to_script(script_id):
+#     print("no shit")
+#     return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
+
+

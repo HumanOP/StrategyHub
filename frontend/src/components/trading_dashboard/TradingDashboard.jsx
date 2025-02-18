@@ -1,15 +1,33 @@
-import React from 'react';
+import React, { useState } from 'react';
 
-import OptionForm from '../forms/OptionForm';
+import OptionFormScript1 from '../forms/OptionFormScript1';
+import OptionFormScript2 from '../forms/OptionFromScript2';
+import OptionFormScript3_tv from '../forms/OptionFormScript3_tv';
+// import OptionFormScript3_tv from '../forms/OptionFromScript3_tv';
+import env from "react-dotenv";
 
 
 const TradingDashboard = ({ marginData }) => {
+  // dotenv.config();  
+
+  const [selectedForm, setSelectedForm] = useState(null); // To track which form is selected
+
+  const handleFormSubmit = () => {
+    // Logic for form submission
+    console.log(`${selectedForm} submitted`);
+    setSelectedForm(null); // Go back to the selection button
+  };
   const authToken = sessionStorage.getItem("authToken")
 
   const handleConnect = () => {
+    const clientId = env.BROKER_API_KEY;
+    // console.log(clientId);
+    const redirectUri = encodeURIComponent(env.REDIRECT_URL);
     // Redirect to the broker connection website
-    window.location.href = "https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=a16ec4f4-1b71-4a75-9d96-f95c658e963e&redirect_uri=http%3A%2F%2Flocalhost%3A3000%2FDashboard%2Fcallback";
+    window.location.href = `https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}`;
   };
+  // const clientId = env.BROKER_API_KEY;
+  // console.log(clientId)
 
   console.log(authToken);
   return (
@@ -99,7 +117,35 @@ const TradingDashboard = ({ marginData }) => {
               external
             />
           </div>
-            <OptionForm />
+          <div>
+            {selectedForm === null ? (
+              // Show the selection buttons
+              <div>
+                <h2>Select a Form</h2>
+                <button onClick={() => setSelectedForm('script1')}>OptionFormScript1</button>
+                <button onClick={() => setSelectedForm('script2')}>OptionFormScript2</button>
+                <button onClick={() => setSelectedForm('script3_tv')}>OptionFormScript3_tv</button>
+              </div>
+            ) : selectedForm === 'script1' ? (
+              // Show OptionFormScript1
+              <div>
+                <h2>OptionFormScript1</h2>
+                <OptionFormScript1 onSubmit={handleFormSubmit} />
+              </div>
+            ) : selectedForm === 'script2' ? (
+              // Show OptionFormScript2
+              <div>
+                <h2>OptionFormScript2</h2>
+                <OptionFormScript2 onSubmit={handleFormSubmit} />
+              </div>
+            ) : (
+              // Show OptionFormScript3_tv
+              <div>
+                <h2>OptionFormScript3_tv</h2>
+                <OptionFormScript3_tv onSubmit={handleFormSubmit} />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

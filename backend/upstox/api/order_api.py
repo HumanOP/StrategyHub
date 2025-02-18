@@ -55,7 +55,15 @@ def place_order_api(data,auth):
     AUTH_TOKEN = auth
     BROKER_API_KEY = os.getenv('BROKER_API_KEY')
     data['apikey'] = BROKER_API_KEY
+    # print("data", data)
+    
+    
+    # data['symbol'] = "NIFTY2512324000PE"
+    # data['exchange'] = "NSE_FO"
+    
     token = get_token(data['symbol'], data['exchange'])
+    print("token",token)
+    # token = "NSE_FO|39533"
     newdata = transform_data(data, token)  
     headers = {
         'Authorization': f'Bearer {AUTH_TOKEN}',
@@ -76,8 +84,9 @@ def place_order_api(data,auth):
         "is_amo": newdata.get('is_amo', 'false')
     })
 
-    print(payload)
+    # print(payload)
 
+    # conn = http.client.HTTPSConnection("api.upstox.com")
     conn = http.client.HTTPSConnection("api.upstox.com")
     conn.request("POST", "/v2/order/place", payload, headers)
     res = conn.getresponse()

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 
 import OptionFormScript1 from '../forms/OptionFormScript1';
 import OptionFormScript2 from '../forms/OptionFromScript2';
+import OptionFormScript3_tv from '../forms/OptionFormScript3_tv';
+// import OptionFormScript3_tv from '../forms/OptionFromScript3_tv';
 import env from "react-dotenv";
 
 
@@ -122,6 +124,7 @@ const TradingDashboard = ({ marginData }) => {
                 <h2>Select a Form</h2>
                 <button onClick={() => setSelectedForm('script1')}>OptionFormScript1</button>
                 <button onClick={() => setSelectedForm('script2')}>OptionFormScript2</button>
+                <button onClick={() => setSelectedForm('script3_tv')}>OptionFormScript3_tv</button>
               </div>
             ) : selectedForm === 'script1' ? (
               // Show OptionFormScript1
@@ -129,11 +132,17 @@ const TradingDashboard = ({ marginData }) => {
                 <h2>OptionFormScript1</h2>
                 <OptionFormScript1 onSubmit={handleFormSubmit} />
               </div>
-            ) : (
+            ) : selectedForm === 'script2' ? (
               // Show OptionFormScript2
               <div>
                 <h2>OptionFormScript2</h2>
                 <OptionFormScript2 onSubmit={handleFormSubmit} />
+              </div>
+            ) : (
+              // Show OptionFormScript3_tv
+              <div>
+                <h2>OptionFormScript3_tv</h2>
+                <OptionFormScript3_tv onSubmit={handleFormSubmit} />
               </div>
             )}
           </div>

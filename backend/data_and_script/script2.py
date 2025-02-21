@@ -7,6 +7,9 @@ import requests
 import threading
 from upstox.api.order_api import place_order_api
 
+from logger_config import logger
+
+
 # ==============================
 # USER INPUT PARAMETERS
 # ==============================
@@ -56,6 +59,7 @@ def send_sse_update(update_type, message, script_id, data=None):
         "data": data or {}
     }
     # print(sse_payload)
+    logger.info(f"Sending SSE update: {sse_payload}")
     try:
         response = requests.post(SSE_ENDPOINT, json=sse_payload)
         if response.status_code != 200:
@@ -82,6 +86,7 @@ def receive_user_sse(script_id):
             for line in response.iter_lines():
                 if line:
                     print("line :",line)
+                    logger.info(f"Received SSE line: {line}")
                     try:
                         data_str = line.decode('utf-8').strip()
                         if data_str.startswith("data:"):
@@ -96,6 +101,7 @@ def receive_user_sse(script_id):
                             if command == 'terminate':
                                 terminate_script = True
                                 print("Received terminate command.")
+                                logger.info("Received terminate command.")
                             elif command == 'squareoff':
                                 square_off_all = True
                                 print("Received square-off command.")
@@ -111,8 +117,10 @@ def receive_user_sse(script_id):
                                 print(f"Unrecognized string command: {data_str}")
                     except Exception as e:
                         print(f"Error processing SSE line: {e}")
+                        logger.error(f"Error processing SSE line: {e}")
     except Exception as e:
         print(f"Error in receive_user_sse: {e}")
+        logger.error(f"Error in receive_user_sse: {e}")
 
 # ==============================
 # HELPER FUNCTIONS

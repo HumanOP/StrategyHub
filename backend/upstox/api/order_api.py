@@ -58,6 +58,8 @@ def place_order_api(data,auth):
     # print("data", data)
     
     
+    print(data['symbol'])
+    print(data['exchange'])
     # data['symbol'] = "NIFTY2512324000PE"
     # data['exchange'] = "NSE_FO"
     
@@ -320,4 +322,5 @@ def cancel_all_orders_api(data,auth):
             failed_cancellations.append(orderid)
     
     return canceled_orders, failed_cancellations
+
 

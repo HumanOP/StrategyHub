@@ -22,6 +22,64 @@ import queue
 
 router = APIRouter(tags=["Run Script"])
 
+
+
+
+
+
+import re
+import pandas as pd
+
+def convert_trading_symbol(trading_symbol: str) -> str:
+    underlying = re.match(r"[A-Z]+", trading_symbol).group()
+    match = re.search(r"(\d{6})([CP])(\d+)", trading_symbol)
+    if match:
+        expiry = match.group(1)
+        option_type = match.group(2) + 'E'
+        strike_price = match.group(3)
+    else:
+        raise ValueError("Invalid trading symbol format")
+
+    expiry_date = pd.to_datetime(expiry, format='%y%m%d').strftime('%d %b %y').upper()
+
+    new_trading_symbol = f"{underlying} {strike_price} {option_type} {expiry_date}"
+    return new_trading_symbol
+
+# # Example usage
+# trading_symbol = "NIFTY250227C22500"
+# new_trading_symbol = convert_trading_symbol(trading_symbol)
+# print(new_trading_symbol)
+
+
+
+
+# import re
+
+
+def convert_new_trading_symbol(new_trading_symbol: str) -> str:
+    match = re.match(r"([A-Z]+) (\d+) ([CP]E) (\d{2} [A-Z]{3} \d{2})", new_trading_symbol)
+    if match:
+        underlying = match.group(1)
+        strike_price = match.group(2)
+        option_type = match.group(3)[0]
+        expiry_date = pd.to_datetime(match.group(4), format='%d %b %y').strftime('%y%m%d')
+    else:
+        raise ValueError("Invalid new trading symbol format")
+
+    trading_symbol = f"{underlying}{expiry_date}{option_type}{strike_price}"
+    return trading_symbol
+
+# # Example usage
+# new_trading_symbol = "NIFTY 22500 CE 27 FEB 25"
+# trading_symbol = convert_new_trading_symbol(new_trading_symbol)
+# print(trading_symbol)
+
+
+
+
+
+
+
 @router.get("/temp")
 async def temp():
     return {"message": "Hello World"}
@@ -65,6 +123,9 @@ manDict = None
 scriptDict = {}
 
 frontend_to_server_dict = {}
+tradingview_to_server_dict = {}
+tv_symbol_to_scriptID = {}
+
 
 script_to_server_queue = asyncio.Queue()
 
@@ -106,7 +167,11 @@ class ScriptData(BaseModel):
     gridTopLevel: Optional[float] = None
     gridBottomLevel: Optional[float] = None
     gridInterval: Optional[float] = None
+    incrementInProfitForTrail: Optional[float] = None
+    trailTakeProfitBy: Optional[float] = None
+    trailStopLossBy: Optional[float] = None
     sqoffEndTime: Optional[str] = None
+    # instrumentKey: Optional[str] = None
 
 
 form_data_store: List[ScriptData] = []
@@ -118,6 +183,7 @@ async def submit_form(data: ScriptData):
     global scriptDict
     global frontend_to_server_dict
     global manDict
+    global tv_symbol_to_scriptID
     auth_token = data.authToken
 
     print("Form Data Received:")
@@ -127,14 +193,21 @@ async def submit_form(data: ScriptData):
     
     # print(manDict)
     
-    # temp = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
+    scriptID, symbol  = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
     # print(temp)
     
+    # tv_symbol = convert_new_trading_symbol(symbol)
     
-    # data.authToken = None
-    # data.scriptID = temp
-    # form_data_store.append(data)
-    print(data)
+    # tv_symbol_to_scriptID[tv_symbol] = scriptID
+    
+    tv_symbol_to_scriptID[symbol] = scriptID
+    
+    
+    data.authToken = None
+    data.scriptID = scriptID
+    # data.instrumentKey = intrumentkey
+    form_data_store.append(data)
+    # print(data)
     # threading.Thread(target=temp_func, args=(auth_token, data, manDict)).start()
     # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
     
@@ -347,50 +420,114 @@ async def get_sse_from_server_to_script(script_id: str):
     return response  
     
     
+
+def trading_view_event_stream(key: str):
+    global tradingview_to_server_dict
+    q = tradingview_to_server_dict.get(key)
+    # print("key is ", key)
     
+    if not q:
+        raise HTTPException(status_code=404, detail="Key not found")
+
+    # # Create a generator that simulates SSE stream
+    # print("data streaming")
+    def generate_sse():
+        while True:
+            try:
+                print("data jaa raha hai ")
+                # Wait until there's data in the queue
+                data = q.get(timeout=5)  # Timeout after 5 seconds
+
+                if data:
+                    print("yeild hone vala hai ")
+                    
+                    # Convert data to JSON and format as SSE
+                    json_data = json.dumps({"message": data})  # Wrap data in a JSON object
+                    yield f"data: {json_data}\n\n"  # SSE format
+            except queue.Empty:
+                print("queue empty")
+                time.sleep(1)
+                continue
+
+    return generate_sse()
+
+
+
+
+@router.get("/get_sse_from_trading_view_to_script")
+async def get_sse_from_trading_view_to_script(script_id: str):
+    global tradingview_to_server_dict
+    # Create or fetch the queue for this key
+    print("data manga hai trading view script ne")
+    if script_id not in tradingview_to_server_dict:
+        tradingview_to_server_dict[script_id] = queue.Queue()
     
-    
-    # ################################
-    # global frontend_to_server_dict
-    # frontend_to_server_dict["1234"] = queue.Queue()
-    # for i in range(5):
-    #     frontend_to_server_dict["1234"].put({"data": i})
-    # ################################
+    response = StreamingResponse(trading_view_event_stream(script_id), media_type="text/event-stream")
 
-    # return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
+    response.headers["Cache-Control"] = "no-cache"
+    response.headers["Connection"] = "keep-alive"
+    response.headers["Content-Type"] = "text/event-stream"
+
+    return response 
 
 
 
 
+from pydantic import BaseModel
+class TradingViewMessage(BaseModel):
+    # apikey: str
+    # strategy: str
+    # pricetype: str
+    # product: str
+    symbol: str
+    action: str
+    exchange: str
+    quantity: int
+    position_size: int
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-# import time 
-# async def event_from_frontend(script_id):
-#     # for i in range (100):
-#     #     # time.sleep(1)
+import json
+@router.post("/tradingview")
+def tradingview(message : TradingViewMessage):
+    global tv_symbol_to_scriptID
+    global tradingview_to_server_dict
+    try:
+        # Print the received message
+        print("Received TradingView Alert:")
+        # print(message.model_dump())
+        dic_message = message.model_dump()
+        print(dic_message)
+        dic_message["symbol"] = convert_trading_symbol(dic_message["symbol"])
+        script_id_temp = tv_symbol_to_scriptID.get(dic_message["symbol"], None)
+        if script_id_temp not in tradingview_to_server_dict:
+            tradingview_to_server_dict[script_id_temp] = queue.Queue()
+        tradingview_to_server_dict[script_id_temp].put(dic_message)
+        # tradingview_to_server_dict[script_id_temp].put(dic_message)
         
-#     #     event = await frontend_to_server_dict[script_id].get()
-#     #     yield f"{{data: {i}\n\n}}"
-#     while True:
-#         event = await frontend_to_server_dict[script_id].get()
-#         # event = frontend_to_server_dict[script_id].get()
-#         yield f"{{data: {event}\n\n}}"
-
-# @router.get("/get_sse_from_server_to_script")
-# async def get_sse_from_server_to_script(script_id):
-#     print("no shit")
-#     return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
 
 
+        return {"message": "Alert received successfully!"}
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    
+#     {
+# "apikey": "c8dba883-bc3d-4935-92fd-d6c76584a043",
+# "strategy": "Tradingview",
+# "symbol": "RELIANCE",
+# "action": "{{strategy.order.action}}",
+# "exchange": "NSE",
+# "pricetype": "MARKET",
+# "product": "MIS",
+# "quantity": "{{strategy.order.contracts}}",
+# "position_size": "{{strategy.position_size}}"
+# }
+    # json_data = OrderedDict([
+    #             ("apikey", "c8dba883-bc3d-4935-92fd-d6c76584a043"),  # Use actual API key
+    #             ("strategy", "Tradingview"),
+    #             ("symbol", "RELIANCE"),
+    #             ("action", "{{strategy.order.action}}"),
+    #             ("exchange", "NSE"),
+    #             ("pricetype", "MARKET"),
+    #             ("product", "MIS"),
+    #             ("quantity", "{{strategy.order.contracts}}"),
+    #             ("position_size", "{{strategy.position_size}}"),
+    #         ])

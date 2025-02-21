@@ -1,217 +1,314 @@
-import React, { useState } from 'react';
-
-import OptionFormScript1 from '../forms/OptionFormScript1';
-import OptionFormScript2 from '../forms/OptionFromScript2';
-import OptionFormScript3_tv from '../forms/OptionFormScript3_tv';
-// import OptionFormScript3_tv from '../forms/OptionFromScript3_tv';
+import React, { useContext, useState, useEffect, useRef } from "react";
+import { FiDollarSign, FiTrendingUp, FiTrendingDown, FiShield, FiPercent, FiPlus, FiX } from "react-icons/fi";
+import OptionFormScript1 from "../forms/OptionFormScript1";
+import OptionFormScript2 from "../forms/OptionFromScript2";
+import OptionFormScript3Tv from "../forms/OptionFormScript3Tv";
+import { ThemeContext } from "../../context/ThemeContext";
 import env from "react-dotenv";
 
-
 const TradingDashboard = ({ marginData }) => {
-  // dotenv.config();  
+  const { theme } = useContext(ThemeContext);
+  const [selectedForm, setSelectedForm] = useState(null);
+  const [showFormOptions, setShowFormOptions] = useState(false);
+  const authToken = sessionStorage.getItem("authToken");
+  const dropdownRef = useRef(null);
 
-  const [selectedForm, setSelectedForm] = useState(null); // To track which form is selected
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowFormOptions(false);
+      }
+    };
 
-  const handleFormSubmit = () => {
-    // Logic for form submission
-    console.log(`${selectedForm} submitted`);
-    setSelectedForm(null); // Go back to the selection button
-  };
-  const authToken = sessionStorage.getItem("authToken")
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
 
   const handleConnect = () => {
     const clientId = env.BROKER_API_KEY;
-    // console.log(clientId);
     const redirectUri = encodeURIComponent(env.REDIRECT_URL);
-    // Redirect to the broker connection website
+    console.log(clientId);
+    console.log(redirectUri);
     window.location.href = `https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}`;
   };
-  // const clientId = env.BROKER_API_KEY;
-  // console.log(clientId)
 
-  console.log(authToken);
   return (
-    <div>
+    <div  
+      className={`p-6  transition-all ${
+        theme === "dark" ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-900"
+      }`}
+    >
       {!authToken ? (
-        <div>
-          <button onClick={handleConnect}>Connect to Broker</button>
+        <div className="flex justify-center items-center h-screen">
+          <button
+            onClick={handleConnect}
+            className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-transform"
+          >
+            Connect to Broker
+          </button>
         </div>
       ) : (
-        <div className="container mx-auto p-6">
-          {/* Dashboard Header */}
-          <div className="mb-12">
-            <h1 className="text-3xl font-bold text-base-content">Trading Dashboard</h1>
-            <p className="text-base-content/60 mt-2">Overview of your trading account and market positions</p>
+        <div className="container mx-auto">
+          {/* Fixed Stats Header Below Navbar */}
+          <div
+            className={`fixed top-[60px] left-0 w-full bg-opacity-95 backdrop-blur-lg z-20 shadow-md px-6 py-2 flex justify-between items-center ${
+              theme === "dark" ? "bg-gray-800" : "bg-white"
+            }`}
+          >
+            <div className="flex space-x-4">
+              <StatCard theme={theme} icon={<FiDollarSign />} title="Available" value={marginData.availablecash} />
+              <StatCard theme={theme} icon={<FiShield />} title="Collateral" value={marginData.collateral} />
+              <StatCard theme={theme} icon={<FiTrendingUp />} title="Unreal P&L" value={marginData.m2munrealized} />
+              <StatCard theme={theme} icon={<FiTrendingDown />} title="Realized P&L" value={marginData.m2mrealized} />
+              <StatCard theme={theme} icon={<FiPercent />} title="Margin Used" value={marginData.utiliseddebits} />
+            </div>
+
+            {/* Add Script Button & Dropdown */}
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setShowFormOptions(!showFormOptions)}
+                className="flex items-center bg-blue-500 hover:bg-blue-600 text-white font-semibold px-4 py-2 rounded-md transition-all shadow-md"
+              >
+                <FiPlus className="mr-2" />
+                Add Script
+              </button>
+              {showFormOptions && (
+                <div
+                  className={`absolute right-0 mt-2 w-48 rounded-md shadow-lg z-10 p-2 ${
+                    theme === "dark" ? "bg-gray-800 text-white" : "bg-white text-gray-900"
+                  }`}
+                >
+                  <button
+                    onClick={() => {
+                      setSelectedForm("script1");
+                      setShowFormOptions(false);
+                    }}
+                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-blue-500 hover:text-white transition"
+                  >
+                    Script 1
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedForm("script2");
+                      setShowFormOptions(false);
+                    }}
+                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-green-500 hover:text-white transition"
+                  >
+                    Script 2
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedForm("script3_tv");
+                      setShowFormOptions(false);
+                    }}
+                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-purple-500 hover:text-white transition"
+                  >
+                    Script 3
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-6 mb-16">
-            {/* Available Balance */}
-            <StatCard
-              title="Available Balance"
-              value={marginData.availablecash}
-              valueClass="text-primary"
-              badge="Cash Balance"
-            />
-
-            {/* Collateral */}
-            <StatCard
-              title="Collateral"
-              value={marginData.collateral}
-              valueClass="text-secondary"
-              badge="Total Collateral"
-            />
-
-            {/* Unrealized P&L */}
-            <StatCard
-              title="Unrealized P&L"
-              value={marginData.m2munrealized}
-              valueClass={getPnlClass(marginData.m2munrealized)}
-              badge="Mark to Market"
-              badgeClass={getPnlBadgeClass(marginData.m2munrealized)}
-            />
-
-            {/* Realized P&L */}
-            <StatCard
-              title="Realized P&L"
-              value={marginData.m2mrealized}
-              valueClass={getPnlClass(marginData.m2mrealized)}
-              badge="Booked P&L"
-              badgeClass={getPnlBadgeClass(marginData.m2mrealized)}
-            />
-
-            {/* Utilised Margin */}
-            <StatCard
-              title="Utilised Margin"
-              value={marginData.utiliseddebits}
-              valueClass="text-accent"
-              badge="Used Margin"
-              badgeClass="badge-accent"
-            />
-          </div>
-
-          {/* Quick Actions Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <ActionCard
-              title="Search Symbols"
-              description="Search for trading symbols across different exchanges"
-              icon={searchIcon}
-              actionText="Search Now"
-              actionLink="/search"
-            />
-
-            <ActionCard
-              title="View Logs"
-              description="Monitor your trading activity and system logs"
-              icon={logsIcon}
-              actionText="View Logs"
-              actionLink="/logs"
-            />
-
-            <ActionCard
-              title="Documentation"
-              description="Access detailed guides and API documentation"
-              icon={docsIcon}
-              actionText="View Docs"
-              actionLink="https://docs.openalgo.in"
-              external
-            />
-          </div>
-          <div>
-            {selectedForm === null ? (
-              // Show the selection buttons
-              <div>
-                <h2>Select a Form</h2>
-                <button onClick={() => setSelectedForm('script1')}>OptionFormScript1</button>
-                <button onClick={() => setSelectedForm('script2')}>OptionFormScript2</button>
-                <button onClick={() => setSelectedForm('script3_tv')}>OptionFormScript3_tv</button>
-              </div>
-            ) : selectedForm === 'script1' ? (
-              // Show OptionFormScript1
-              <div>
-                <h2>OptionFormScript1</h2>
-                <OptionFormScript1 onSubmit={handleFormSubmit} />
-              </div>
-            ) : selectedForm === 'script2' ? (
-              // Show OptionFormScript2
-              <div>
-                <h2>OptionFormScript2</h2>
-                <OptionFormScript2 onSubmit={handleFormSubmit} />
-              </div>
-            ) : (
-              // Show OptionFormScript3_tv
-              <div>
-                <h2>OptionFormScript3_tv</h2>
-                <OptionFormScript3_tv onSubmit={handleFormSubmit} />
+          {/* Form Display */}
+          <div className="mt-16 px-4">
+            {selectedForm && (
+              <div
+                className={`relative mt-6 p-6 rounded-xl shadow-lg transition-all ${
+                  theme === "dark" ? "bg-gray-800 text-white" : "bg-white text-gray-900"
+                }`}
+              >
+                <button
+                  onClick={() => setSelectedForm(null)}
+                  className="absolute top-2 right-2 bg-red-500 text-white px-3 py-1 rounded-full hover:bg-red-600 transition"
+                >
+                  <FiX />
+                </button>
+                {selectedForm === "script1" && <OptionFormScript1 />}
+                {selectedForm === "script2" && <OptionFormScript2 />}
+                {selectedForm === "script3_tv" && <OptionFormScript3Tv />}
               </div>
             )}
           </div>
         </div>
       )}
     </div>
-
   );
 };
 
-const StatCard = ({ title, value, valueClass, badge, badgeClass = "badge-neutral" }) => (
-  <div className="stat-card">
-    <div className="stat">
-      <div className="stat-title">{title}</div>
-      <div className={`stat-value ${valueClass}`}>{value}</div>
-      <div className="stat-desc mt-2">
-        <div className={`badge ${badgeClass}`}>{badge}</div>
-      </div>
+const StatCard = ({ icon, title, value, theme }) => (
+  <div
+    className={`flex items-center space-x-2 p-2 w-[130px] rounded-md shadow-md border ${
+      theme === "dark" ? "bg-gray-700 border-gray-600 text-white" : "bg-gray-100 border-gray-300 text-gray-900"
+    }`}
+  >
+    <div className="text-lg text-blue-400">{icon}</div>
+    <div>
+      <div className="text-xs text-gray-400">{title}</div>
+      <div className="text-sm font-bold">{value}</div>
     </div>
   </div>
-);
-
-const ActionCard = ({ title, description, icon, actionText, actionLink, external }) => (
-  <div className="card bg-base-100 shadow-lg">
-    <div className="card-body">
-      <h2 className="card-title flex items-center gap-2">
-        {icon}
-        {title}
-      </h2>
-      <p className="text-base-content/70">{description}</p>
-      <div className="card-actions justify-end mt-4">
-        <a
-          href={actionLink}
-          className="btn btn-primary"
-          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-        >
-          {actionText}
-        </a>
-      </div>
-    </div>
-  </div>
-);
-
-const getPnlClass = (value) => {
-  const pnl = parseFloat(value);
-  return pnl > 0 ? "text-success" : pnl < 0 ? "text-error" : "text-neutral";
-};
-
-const getPnlBadgeClass = (value) => {
-  const pnl = parseFloat(value);
-  return pnl > 0 ? "badge-success" : pnl < 0 ? "badge-error" : "badge-neutral";
-};
-
-const searchIcon = (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-  </svg>
-);
-
-const logsIcon = (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-  </svg>
-);
-
-const docsIcon = (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-  </svg>
 );
 
 export default TradingDashboard;
+
+
+
+
+// import React, { useState } from 'react';
+
+// import OptionFormScript1 from '../forms/OptionFormScript1';
+// import OptionFormScript2 from '../forms/OptionFromScript2';
+// import OptionFormScript3_tv from '../forms/OptionFormScript3_tv';
+// // import OptionFormScript3_tv from '../forms/OptionFromScript3_tv';
+// import env from "react-dotenv";
+
+
+// const TradingDashboard = ({ marginData }) => {
+//   // dotenv.config();  
+
+//   const [selectedForm, setSelectedForm] = useState(null); // To track which form is selected
+
+//   const handleFormSubmit = () => {
+//     // Logic for form submission
+//     console.log(`${selectedForm} submitted`);
+//     setSelectedForm(null); // Go back to the selection button
+//   };
+//   const authToken = sessionStorage.getItem("authToken")
+
+//   const handleConnect = () => {
+//     const clientId = env.BROKER_API_KEY;
+//     // console.log(clientId);
+//     const redirectUri = encodeURIComponent(env.REDIRECT_URL);
+//     // Redirect to the broker connection website
+//     window.location.href = `https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}`;
+//   };
+//   // const clientId = env.BROKER_API_KEY;
+//   // console.log(clientId)
+
+//   console.log(authToken);
+//   return (
+//     <div>
+//       {!authToken ? (
+//         <div>
+//           <button onClick={handleConnect}>Connect to Broker</button>
+//         </div>
+//       ) : (
+//         <div className="container mx-auto p-6">
+//           {/* Dashboard Header */}
+//           <div className="mb-12">
+//             <h1 className="text-3xl font-bold text-base-content">Trading Dashboard</h1>
+//             <p className="text-base-content/60 mt-2">Overview of your trading account and market positions</p>
+//           </div>
+
+//           {/* Stats Grid */}
+//           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-6 mb-16">  
+//             {/* Available Balance */}
+//             <StatCard
+//               title="Available Balance"
+//               value={marginData.availablecash}
+//               valueClass="text-primary"
+//               badge="Cash Balance"
+//             />
+
+//             {/* Collateral */}
+//             <StatCard
+//               title="Collateral"
+//               value={marginData.collateral}
+//               valueClass="text-secondary"
+//               badge="Total Collateral"
+//             />
+
+//             {/* Unrealized P&L */}
+//             <StatCard
+//               title="Unrealized P&L"
+//               value={marginData.m2munrealized}
+//               valueClass={getPnlClass(marginData.m2munrealized)}
+//               badge="Mark to Market"
+//               badgeClass={getPnlBadgeClass(marginData.m2munrealized)}
+//             />
+
+//             {/* Realized P&L */}
+//             <StatCard
+//               title="Realized P&L"
+//               value={marginData.m2mrealized}
+//               valueClass={getPnlClass(marginData.m2mrealized)}
+//               badge="Booked P&L"
+//               badgeClass={getPnlBadgeClass(marginData.m2mrealized)}
+//             />
+
+//             {/* Utilised Margin */}
+//             <StatCard
+//               title="Utilised Margin"
+//               value={marginData.utiliseddebits}
+//               valueClass="text-accent"
+//               badge="Used Margin"
+//               badgeClass="badge-accent"
+//             />
+//           </div>
+
+
+//           <div>
+//             {selectedForm === null ? (
+//               // Show the selection buttons
+//               <div>
+//                 <h2>Select a Form</h2>
+//                 <button onClick={() => setSelectedForm('script1')}>OptionFormScript1</button>
+//                 <button onClick={() => setSelectedForm('script2')}>OptionFormScript2</button>
+//                 <button onClick={() => setSelectedForm('script3_tv')}>OptionFormScript3_tv</button>
+//               </div>
+//             ) : selectedForm === 'script1' ? (
+//               // Show OptionFormScript1
+//               <div>
+//                 <h2>OptionFormScript1</h2>
+//                 <OptionFormScript1 onSubmit={handleFormSubmit} />
+//               </div>
+//             ) : selectedForm === 'script2' ? (
+//               // Show OptionFormScript2
+//               <div>
+//                 <h2>OptionFormScript2</h2>
+//                 <OptionFormScript2 onSubmit={handleFormSubmit} />
+//               </div>
+//             ) : (
+//               // Show OptionFormScript3_tv
+//               <div>
+//                 <h2>OptionFormScript3_tv</h2>
+//                 <OptionFormScript3_tv onSubmit={handleFormSubmit} />
+//               </div>
+//             )}
+//           </div>
+//         </div>
+//       )}
+//     </div>
+
+//   );
+// };
+
+// const StatCard = ({ title, value, valueClass, badge, badgeClass = "badge-neutral" }) => (
+//   <div className="stat-card">
+//     <div className="stat">
+//       <div className="stat-title">{title}</div>
+//       <div className={`stat-value ${valueClass}`}>{value}</div>
+//       <div className="stat-desc mt-2">
+//         <div className={`badge ${badgeClass}`}>{badge}</div>
+//       </div>
+//     </div>
+//   </div>
+// );
+
+
+
+// const getPnlClass = (value) => {
+//   const pnl = parseFloat(value);
+//   return pnl > 0 ? "text-success" : pnl < 0 ? "text-error" : "text-neutral";
+// };
+
+// const getPnlBadgeClass = (value) => {
+//   const pnl = parseFloat(value);
+//   return pnl > 0 ? "badge-success" : pnl < 0 ? "badge-error" : "badge-neutral";
+// };
+
+
+// export default TradingDashboard;

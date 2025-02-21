@@ -110,7 +110,7 @@ async def fetch_market_data(instrument_keys, auth, dic):
             # Print the dictionary representation
             # print(json.dumps(data_dict))
             # lodic = {}
-            
+            # print(data_dict)
             await store_feed(data_dict, dic)
             
             # Put the data in the queue

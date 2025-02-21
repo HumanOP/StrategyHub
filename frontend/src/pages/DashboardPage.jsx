@@ -1,16 +1,65 @@
-import React from 'react'
+import React, {useContext} from 'react'
 import TradingDashboard from '../components/trading_dashboard/TradingDashboard'
 import { fetchMarginData, fetchOptionForms } from '../services/apiService';
 import { useEffect, useState } from 'react';
+import { ThemeContext } from '../context/ThemeContext';
 
 
 function DashboardPage() {
     const [marginData, setMarginData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
-    const [tableData, setOptionFormsTableData] = useState(null);
+    const [formData, setOptionFormsTableData] = useState(null);
 
     const authToken = sessionStorage.getItem("authToken")
+
+
+
+
+
+    const { theme } = useContext(ThemeContext);
+
+    const backgroundColor = theme === 'dark' ? '#121212' : '#ffffff';
+    const textColor = theme === 'dark' ? '#ffffff' : '#000000';
+
+    const containerStyles = {
+        backgroundColor,
+        color: textColor,
+        minHeight: '100vh',
+        padding: '20px',
+    };
+
+    const tableStyles = {
+        width: '100%',
+        borderCollapse: 'collapse',
+        backgroundColor: theme === 'dark' ? '#1e1e1e' : '#ffffff',
+        color: textColor,
+    };
+
+    const thStyles = {
+        padding: '12px',
+        textAlign: 'left',
+        backgroundColor: theme === 'dark' ? '#333333' : '#f4f4f4',
+        color: textColor,
+        borderBottom: '2px solid #ccc',
+    };
+
+    const tdStyles = {
+        padding: '10px',
+        borderBottom: '1px solid #ccc',
+        textAlign: 'left',
+    };
+
+    const buttonStyles = {
+        padding: '6px 12px',
+        cursor: 'pointer',
+        backgroundColor: theme === 'dark' ? '#444' : '#007bff',
+        color: '#ffffff',
+        border: 'none',
+        borderRadius: '4px',
+        transition: '0.3s',
+    };
+
 
 
     useEffect(() => {
@@ -19,7 +68,7 @@ function DashboardPage() {
                 setLoading(true);
 
                 const data = await fetchMarginData();
-                console.log("data", data);  
+                console.log("data", data);
                 // const data = {
                 //     availablecash: 100000,
                 //     collateral: 50000,
@@ -67,7 +116,7 @@ function DashboardPage() {
                 data: "terminate", // The action data
             };
             console.log("payload", payload);
-            
+
             const response = await fetch("http://localhost:8000/send_event_to_server_from_frontend", {
                 method: "POST",
                 headers: {
@@ -131,7 +180,28 @@ function DashboardPage() {
         };
     }, []);
 
-    const eventList = Object.values(events);
+    const eventData = Object.values(events);
+    // const eventList = Object.values(events);
+    const [mergedData, setMergedData] = useState([]);
+
+    useEffect(() => {
+        if (!formData || !eventData) return;
+
+        // Merge formData and eventData based on scriptID
+        const merged = formData.map((formItem) => {
+            const eventItem = eventData.find((e) => e.script_id === formItem.scriptID) || {};
+            return {
+                ...formItem,
+                type: eventItem.type || "N/A",
+                message: eventItem.message || "N/A",
+                open_trades: eventItem.data?.open_trades || "N/A",
+                latest_price: eventItem.data?.latest_price || "N/A",
+                recent_prices: eventItem.data?.recent_prices || [],
+                timestamp: eventItem.timestamp || "N/A",
+            };
+        });
+        setMergedData(merged);
+    }, [formData, eventData]);
 
     if (loading && authToken) {
         return <div>Loading...</div>;
@@ -141,38 +211,55 @@ function DashboardPage() {
         return <div>Error: {error}</div>;
     }
 
-
-
-
-
-
-
     return (
-        <div>
+        <div style={containerStyles}>
             <TradingDashboard marginData={marginData} />
 
 
 
-            <div style={{ padding: "20px" }}>
-                <h2>Option Forms Table</h2>
-                <table border="1" style={{ width: "100%", borderCollapse: "collapse" }}>
+
+            <div>
+                {/* <h2>Merged Trading Data</h2> */}
+                <table style={tableStyles}>
                     <thead>
                         <tr>
-                            {tableData && tableData.length > 0 &&
-                                Object.keys(tableData[0]).map((key) => <th key={key}>{key}</th>)}
-                            <th>Action</th>
+                            <th style={thStyles}>Script ID</th>
+                            <th style={thStyles}>Type</th>
+                            <th style={thStyles}>Message</th>
+                            <th style={thStyles}>Underlying Name</th>
+                            <th style={thStyles}>Open Trades</th>
+                            <th style={thStyles}>Latest Price</th>
+                            <th style={thStyles}>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {tableData && tableData.map((row, index) => (
+                        {mergedData.map((row, index) => (
                             <tr key={index}>
-                                {Object.values(row).map((value, idx) => (
-                                    <td key={idx}>{value}</td>
-                                ))}
-                                <td>
+                                <td style={tdStyles}>{row.scriptID || 'N/A'}</td>
+                                <td style={tdStyles}>{row.type}</td>
+                                <td style={tdStyles}>{row.message}</td>
+                                <td style={tdStyles}>
+                                    <span
+                                        title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}`}
+                                        style={{ cursor: 'help', textDecoration: 'underline' }}
+                                    >
+                                        {row.underlyingName || 'N/A'}
+                                    </span>
+                                </td>
+                                <td style={tdStyles}>{row.open_trades}</td>
+                                <td style={tdStyles}>
+                                    <span
+                                        title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}`}
+                                        style={{ cursor: 'help', textDecoration: 'underline' }}
+                                    >
+                                        {row.latest_price}
+                                    </span>
+                                </td>
+                                <td style={tdStyles}>
                                     <button
                                         onClick={() => handleApiCall(row.scriptID)}
-                                        style={{ padding: "5px 10px", cursor: "pointer" }}
+                                        style={buttonStyles}
+                                        disabled={!row.scriptID}
                                     >
                                         Perform Action
                                     </button>
@@ -183,121 +270,57 @@ function DashboardPage() {
                 </table>
             </div>
 
-
-
-            <div>
-                <h1>Event Updates</h1>
-
-                {/* Table to display the events */}
-                <table>
+            {/* <div style={{ padding: "20px" }}>
+                <h2>Merged Trading Data</h2>
+                <table border="1" style={{ width: "100%", borderCollapse: "collapse" }}>
                     <thead>
                         <tr>
                             <th>Script ID</th>
                             <th>Type</th>
                             <th>Message</th>
-                            <th>Timestamp</th>
-                            <th>Latest Price</th>
+                            <th>Underlying Name</th>
                             <th>Open Trades</th>
-                            <th>Recent Prices</th>
+                            <th>Latest Price</th>
+                            <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {eventList.map((event) => (
-                            <tr key={event.script_id}>
-                                <td>{event.script_id}</td>
-                                <td>{event.type}</td>
-                                <td>{event.message}</td>
-                                <td>{event.timestamp}</td>
-                                <td>{event.data.latest_price}</td> {/* Displaying the latest_price */}
-                                <td>{event.data.open_trades}</td>   {/* Displaying the open_trades */}
+                        {mergedData.map((row, index) => (
+                            <tr key={index}>
+                                <td>{row.scriptID || "N/A"}</td>
+                                <td>{row.type}</td>
+                                <td>{row.message}</td>
                                 <td>
-                                    {/* Displaying the recent_prices as a comma-separated list */}
-                                    {event.data.recent_prices ? event.data.recent_prices.join(", ") : "N/A"}
+                                    <span
+                                        title={`SL: ${row.sl || "N/A"}, TP: ${row.tp || "N/A"}, Increment: ${row.incrementInProfitForTrail || "N/A"}, GridTop: ${row.gridTopLevel || "N/A"}, GridBottom: ${row.gridBottomLevel || "N/A"}, GridInterval: ${row.gridInterval || "N/A"}, TrailTPBy: ${row.trailTakeProfitBy || "N/A"}, TrailSLBy: ${row.trailStopLossBy || "N/A"}, SqOffTime: ${row.sqoffEndTime || "N/A"}`}
+                                        style={{ cursor: "help", textDecoration: "underline" }}
+                                    >
+                                        {row.underlyingName || "N/A"}
+                                    </span>
+                                </td>
+                                <td>{row.open_trades}</td>
+                                <td>
+                                    <span
+                                        title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(", ") : "N/A"}, Timestamp: ${row.timestamp}`}
+                                        style={{ cursor: "help", textDecoration: "underline" }}
+                                    >
+                                        {row.latest_price}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button
+                                        onClick={() => handleApiCall(row.scriptID)}
+                                        style={{ padding: "5px 10px", cursor: "pointer" }}
+                                        disabled={!row.scriptID}
+                                    >
+                                        Perform Action
+                                    </button>
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
-            </div>
-
-            {/* 
-            <div>
-                <h1>Event Updates</h1>
-            <table>
-                <thead>
-                    <tr>
-                        <th>Script ID</th>
-                        <th>Type</th>
-                        <th>Message</th>
-                        <th>Timestamp</th>
-                        <th>Data</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {eventList.map((event, index) => (
-                        <tr key={event.script_id}>
-                            <td>{event.script_id}</td>
-                            <td>{event.type}</td>
-                            <td>{event.message}</td>
-                            <td>{event.timestamp}</td>
-                            <td>
-                                <pre>{JSON.stringify(event.data, null, 2)}</pre>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div> */}
-
-
-
-            {/* <div>
-                <h1>Event Updates</h1>
-                <ul>
-                    {events.map((event, index) => (
-                        <li key={index}>
-                            <strong>Script Id:</strong> {event.script_id} <br />
-                            <strong>Type:</strong> {event.type} <br />
-                            <strong>Message:</strong> {event.message} <br />
-                            <strong>Timestamp:</strong> {event.timestamp} <br />
-                            <strong>Data:</strong>
-                            <pre>{JSON.stringify(event.data, null, 2)}</pre>
-                        </li>
-                    ))}
-                </ul>
-            </div>
- */}
-
-            {/* <div>
-                <h3>Latest Price: {events.latest_price}</h3>
-                <h3>Open Trades: {events.open_trades}</h3>
-                <h3>Grid Levels:</h3>
-                <ul>
-                    {events && events.grid_levels.map((level, index) => (
-                        <li key={index}>{level}</li>
-                    ))}
-                </ul>
-                <h3>Recent Prices:</h3>
-                <ul>
-                    {events && events.recent_prices.map((price, index) => (
-                        <li key={index}>{price}</li>
-                    ))}
-                </ul>
             </div> */}
-
-
-            {/* <div style={{ padding: "20px" }}>
-                <h2>Real-Time Events</h2>
-                <ul>
-                    {events.map((event, index) => (
-                        <li key={index}>
-                            <strong>Key:</strong> {event.key}, <strong>Data:</strong> {event.data}
-                        </li>
-                    ))}
-                </ul>
-            </div>
- */}
-
         </div >
     )
 }

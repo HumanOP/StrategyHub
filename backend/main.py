@@ -14,16 +14,17 @@ from routers.run_script import init_manager
 
 from routers.run_script import shutdown_manager_and_scripts
 
+from routers.run_script import convert_new_trading_symbol
+
 
 from upstox.database.master_contract_db import master_contract_download
-
-
-from market_data.write_market_data import start_init
-
-from multiprocessing import Process, Manager
+from upstox.database.master_contract_db import  get_brsymbol
 
 import threading
 
+
+
+from logger_config import logger, listener
 
 
 
@@ -41,6 +42,7 @@ def write_hello_world_to_file(file_path: str):
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     print("Starting the server...")
+    logger.info("Starting the server...")
     init_db()
     ### remember to uncomment this !!!!!!!
     threading.Thread(target=master_contract_download).start()
@@ -54,6 +56,8 @@ async def lifespan(app: FastAPI):
 
     shutdown_manager_and_scripts()
     print(". . . . .  shutting down")
+    logger.info("Shutting down the server...")
+    listener.stop()
 
 
 
@@ -127,9 +131,37 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
     return {"message": "Login successful"}
 
 
+class TvData(BaseModel):
+    underlying_name: str
+    exchange: str
+    strike_price: float
+    option_type: str
+    expiry: str
 
-
-
+@app.post("/tvjson")
+def tvjson(data: TvData):
+    
+    print("hellp")
+    print(data.expiry)
+    symbol = get_brsymbol(data.underlying_name, data.strike_price, data.option_type, data.expiry)
+    symbol = convert_new_trading_symbol(symbol)
+    # symbol -> xyz, instrument -> xyz_1234
+    # symbol -> x y z something, intrument -> ()
+    
+    
+    
+    
+    # instrumentkey= get_token_by_symbol_and_exchange(symbol, scriptArg.exchange).get('token','')
+    response_data = {
+        "symbol": symbol,
+        "action": "{{strategy.order.action}}",
+        "exchange": data.exchange,
+        "quantity": "{{strategy.order.contracts}}",
+        "position_size": "{{strategy.position_size}}"
+    }
+    
+    return response_data
+    
 
 
 

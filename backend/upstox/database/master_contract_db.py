@@ -92,19 +92,19 @@ def download_and_unzip_upstox_data(url, input_path, output_path):
     response = requests.get(url, timeout=10)  # timeout after 10 seconds
     with open(input_path, 'wb') as f:
         f.write(response.content)
-    print("Decompressing the CSV file")
+    print("Decompressing the JSON file")
     with gzip.open(input_path, 'rb') as f_in:
         with open(output_path, 'wb') as f_out:
             shutil.copyfileobj(f_in, f_out)
             # Read the CSV file into a DataFrame
-            df = pd.read_csv(output_path)
+            # df = pd.read_csv(output_path)
             
-            # Convert the DataFrame to a JSON file inside an array
-            json_output_path = output_path.replace('.csv', '.json')
-            df.to_json(json_output_path, orient='records')
+            # # Convert the DataFrame to a JSON file inside an array
+            # json_output_path = output_path.replace('.csv', '.json')
+            # df.to_json(json_output_path, orient='records')
             
-            # Update the output_path to point to the new JSON file
-            output_path = json_output_path
+            # # Update the output_path to point to the new JSON file
+            # output_path = json_output_path
 
 
 # def reformat_symbol(row):
@@ -151,25 +151,25 @@ def process_upstox_json(path):
         "MCX_FO": "MCX"
 
     }
-    segment_copy = df['exchange'].copy() 
-    df['exchange'] = df['exchange'].map(exchange_map) 
+    segment_copy = df['segment'].copy() 
+    df['segment'] = df['segment'].map(exchange_map) 
     # df['expiry'] = pd.to_datetime(df['expiry'], unit='ms').dt.strftime('%d-%b-%y').str.upper() # abhi kar raha hai dk
-    df['expiry'] = pd.to_datetime(df['expiry']).dt.strftime('%d-%b-%y').str.upper()
+    df['expiry'] = pd.to_datetime(df['expiry'], unit='ms').dt.strftime('%d-%b-%y').str.upper()
     
-    df['option_type'] = df['option_type'].replace('FF', 'FUT')
+    df['instrument_type'] = df['instrument_type'].replace('FF', 'FUT')
 
 
-    df = df[['instrument_key', 'tradingsymbol', 'name', 'expiry', 
-                       'strike', 'lot_size', 'option_type', 'exchange', 
+    df = df[['instrument_key', 'trading_symbol', 'name', 'expiry', 
+                       'strike_price', 'lot_size', 'instrument_type', 'exchange', 
                        'tick_size']].rename(columns={
     'instrument_key': 'token',
-    'tradingsymbol': 'symbol',
+    'trading_symbol': 'symbol',
     'name': 'name',
     'expiry': 'expiry',
-    'strike': 'strike',
+    'strike_price': 'strike',
     'lot_size': 'lotsize',
-    'option_type': 'instrumenttype',
-    'exchange': 'exchange',
+    'instrument_type': 'instrumenttype',
+    'segment': 'exchange',
     'tick_size': 'tick_size'
     })
 
@@ -200,8 +200,8 @@ def delete_upstox_temp_data(input_path, output_path):
 # @router.post("/master_contract_download")
 def master_contract_download():
     print("Downloading Master Contract")
-    # url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz'
-    url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.csv.gz'
+    url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz'
+    # url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.csv.gz'
     input_path = 'tmp/temp_upstox.json.gz'
     output_path = 'tmp/upstox.json'
     try:
@@ -227,14 +227,17 @@ def master_contract_download():
 
 
 def get_brsymbol(underlying_name: str, strike_price: int, option_type: str, expiry: str) -> str:
-
+    
     result = db_session.query(SymToken.brsymbol).filter(
         SymToken.name == underlying_name,
         SymToken.strike == strike_price,
         SymToken.expiry == pd.to_datetime(expiry).strftime('%d-%b-%y').upper(),
         SymToken.instrumenttype == option_type).first()
-    # print("result : ", result)
-    return result.brsymbol
+    print("result : ", result)
+    if result:
+        return result.brsymbol
+    else:
+        return None
     # if result:
     #     return {"brsymbol": result.brsymbol}
     # else:
@@ -254,13 +257,12 @@ def search_symbols(symbol, exchange):
 
 # @router.get("/get_token")
 def get_token_by_symbol_and_exchange(symbol: str, exchange: str):
-    # Query the SymToken table for the given symbol and exchange
+
     result = db_session.query(SymToken.token).filter(
         SymToken.brsymbol == symbol,
         SymToken.brexchange == exchange
     ).first()
-    # print(result)
-    # Check if a result is found and return the token
+
     if result:
         return {"token": result.token}
     else:

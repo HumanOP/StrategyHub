@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
+import { ThemeContext } from '../../context/ThemeContext';
+import { FaEllipsisV } from 'react-icons/fa';
 
 const Positions = ({ positions }) => {
   const [sortConfig, setSortConfig] = useState({ key: '', direction: 'asc' });
+  const { theme } = useContext(ThemeContext);
 
   const sortData = (key) => {
     let direction = 'asc';
@@ -26,123 +29,80 @@ const Positions = ({ positions }) => {
   });
 
   return (
-    <div className="w-full">
+    <div className={`w-full p-4 rounded-lg shadow-md transition-all ${theme === 'dark' ? 'bg-gray-800 text-white' : 'bg-white text-gray-900'}`}>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Trading Positions</h1>
-        <p className="text-base-content/60">Monitor and manage your active trading positions</p>
+        <p className="text-gray-500">Monitor and manage your active trading positions</p>
       </div>
 
-      <div className="table-container">
-        <table className="table w-full">
-          <thead className="table-header">
+      <div className="overflow-x-auto rounded-lg border border-gray-200">
+        <table className="w-full text-sm text-left border-collapse">
+          <thead className={`border-b ${theme === 'dark' ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-800'}`}>
             <tr>
-              {['Trading Symbol', 'Exchange', 'Product Type', 'Net Qty', 'Avg Price', 'LTP', 'P&L', 'Actions'].map(
-                (header, index) => (
-                  <th
-                    key={index}
-                    onClick={() => sortData(header.toLowerCase().replace(' ', '_'))}
-                    className="cursor-pointer hover:bg-base-300"
-                  >
-                    {header}
-                  </th>
-                )
-              )}
+              {['Symbol', 'Exchange', 'Product', 'Net Qty', 'Avg Price', 'LTP', 'P&L', 'Actions'].map((header, index) => (
+                <th
+                  key={index}
+                  onClick={() => sortData(header.toLowerCase().replace(' ', '_'))}
+                  className="px-4 py-3 cursor-pointer hover:bg-gray-300 dark:hover:bg-gray-600 transition-all"
+                >
+                  {header}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {sortedPositions.map((position, idx) => (
-              <tr key={idx} className="hover:bg-base-200">
-                <td className="font-medium">{position.symbol}</td>
+              <tr
+                key={idx}
+                className={`hover:bg-gray-200 dark:hover:bg-gray-700 transition-all border-b ${theme === 'dark' ? 'border-gray-600' : 'border-gray-300'}`}
+              >
+                <td className="px-4 py-2 font-medium">{position.symbol}</td>
                 <td>
-                  <div
-                    className={`badge ${
-                      {
-                        NSE: 'badge-accent',
-                        BSE: 'badge-neutral',
-                        NFO: 'badge-secondary',
-                        MCX: 'badge-primary',
-                      }[position.exchange] || 'badge-ghost'
-                    }`}
+                  <span
+                    className={`px-2 py-1 text-xs rounded-full ${{
+                      NSE: 'bg-blue-500 text-white',
+                      BSE: 'bg-gray-500 text-white',
+                      NFO: 'bg-purple-500 text-white',
+                      MCX: 'bg-green-500 text-white',
+                    }[position.exchange] || 'bg-gray-300 text-gray-900'}`}
                   >
                     {position.exchange}
-                  </div>
+                  </span>
                 </td>
                 <td>
-                  <div
-                    className={`badge ${
-                      {
-                        CNC: 'badge-secondary',
-                        MIS: 'badge-accent',
-                        NRML: 'badge-neutral',
-                      }[position.product] || 'badge-ghost'
-                    }`}
+                  <span
+                    className={`px-2 py-1 text-xs rounded-full ${{
+                      CNC: 'bg-yellow-500 text-black',
+                      MIS: 'bg-red-500 text-white',
+                      NRML: 'bg-blue-500 text-white',
+                    }[position.product] || 'bg-gray-300 text-gray-900'}`}
                   >
                     {position.product}
-                  </div>
+                  </span>
                 </td>
-                <td
-                  className={
-                    position.quantity > 0
-                      ? 'position-long'
-                      : position.quantity < 0
-                      ? 'position-short'
-                      : 'position-neutral'
-                  }
-                >
-                  {position.quantity}
-                </td>
-                <td className="font-mono">{position.average_price}</td>
-                <td className="font-mono">{position.ltp || 'N/A'}</td>
-                <td
-                  className={
-                    position.pnl > 0
-                      ? 'position-long'
-                      : position.pnl < 0
-                      ? 'position-short'
-                      : 'position-neutral'
-                  }
-                >
-                  {position.pnl || '0.00'}
-                </td>
-                <td>
-                  <div className="dropdown dropdown-end">
-                    <label tabIndex={0} className="btn btn-ghost btn-sm">
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="h-4 w-4"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-                        />
-                      </svg>
-                    </label>
-                    <ul
-                      tabIndex={0}
-                      className="dropdown-content menu menu-compact shadow-lg bg-base-100 rounded-box"
-                    >
-                      <li>
-                        <button
-                          className="text-error hover:bg-error hover:text-error-content"
-                          onClick={() => console.log(`Exiting ${position.symbol}`)}
-                        >
-                          Exit Position
-                        </button>
-                      </li>
-                      <li>
-                        <button
-                          className="text-warning hover:bg-warning hover:text-warning-content"
-                          onClick={() => console.log(`Modifying ${position.symbol}`)}
-                        >
-                          Modify
-                        </button>
-                      </li>
-                    </ul>
+                <td className={`px-4 py-2 ${position.quantity > 0 ? 'text-green-500' : position.quantity < 0 ? 'text-red-500' : 'text-gray-500'}`}>{position.quantity}</td>
+                <td className="px-4 py-2 font-mono">{position.average_price}</td>
+                <td className="px-4 py-2 font-mono">{position.ltp || 'N/A'}</td>
+                <td className={`px-4 py-2 font-mono ${position.pnl > 0 ? 'text-green-500' : position.pnl < 0 ? 'text-red-500' : 'text-gray-500'}`}>{position.pnl || '0.00'}</td>
+                <td className="px-4 py-2 text-center">
+                  <div className="relative">
+                    <button className="text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 p-2 rounded-full">
+                      <FaEllipsisV />
+                    </button>
+                    <div className="absolute right-0 mt-2 w-32 bg-white dark:bg-gray-800 rounded-md shadow-lg hidden group-hover:block">
+                      <ul className="py-1 text-sm text-gray-700 dark:text-gray-200">
+                        <li>
+                          <button className="w-full text-left px-4 py-2 hover:bg-red-500 hover:text-white" onClick={() => console.log(`Exiting ${position.symbol}`)}>
+                            Exit Position
+                          </button>
+                        </li>
+                        <li>
+                          <button className="w-full text-left px-4 py-2 hover:bg-yellow-500 hover:text-white" onClick={() => console.log(`Modifying ${position.symbol}`)}>
+                            Modify
+                          </button>
+                        </li>
+                      </ul>
+                    </div>
                   </div>
                 </td>
               </tr>

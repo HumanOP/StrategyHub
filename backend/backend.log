@@ -49,3 +49,174 @@
 2025-02-20 15:14:14,193 - INFO - [Backend] - Shutting down the server...
 2025-02-20 15:14:16,522 - INFO - [Backend] - Starting the server...
 2025-02-20 15:14:16,522 - INFO - [Backend] - Starting the server...
+2025-02-23 01:36:10,267 - INFO - [Backend] - Starting the server...
+2025-02-23 01:36:10,267 - INFO - [Backend] - Starting the server...
+2025-02-23 01:40:37,727 - INFO - [Backend] - Shutting down the server...
+2025-02-23 01:40:37,727 - INFO - [Backend] - Shutting down the server...
+2025-02-23 01:40:51,369 - INFO - [Backend] - Starting the server...
+2025-02-23 01:40:51,369 - INFO - [Backend] - Starting the server...
+2025-02-23 01:51:52,364 - INFO - [Backend] - Starting the server...
+2025-02-23 01:51:52,364 - INFO - [Backend] - Starting the server...
+2025-02-23 03:45:13,461 - ERROR - [Backend] - Error in receive_user_sse: Response ended prematurely
+2025-02-23 03:45:13,461 - ERROR - [Backend] - Error in receive_user_sse: Response ended prematurely
+2025-02-23 03:45:13,727 - INFO - [Backend] - Sending SSE update: {'script_id': '7881be02cc714a45af62945d6f3e62db', 'type': '4', 'message': 'An error occurred in the script.', 'timestamp': '2025-02-23T03:45:13.726949', 'data': {'error': '[Errno 32] Broken pipe'}}
+2025-02-23 03:45:40,711 - INFO - [Backend] - Starting the server...
+2025-02-23 03:45:40,711 - INFO - [Backend] - Starting the server...
+2025-02-23 03:52:38,112 - INFO - [Backend] - Received SSE line: b'data: terminate'
+2025-02-23 03:52:38,113 - INFO - [Backend] - Received terminate command.
+2025-02-23 03:52:38,112 - INFO - [Backend] - Received SSE line: b'data: terminate'
+2025-02-23 03:52:38,113 - INFO - [Backend] - Received terminate command.
+2025-02-23 03:52:38,544 - INFO - [Backend] - Sending SSE update: {'script_id': '18d72c5b2314497e82392b478b2d9fa4', 'type': '3', 'message': 'All positions squared off by user and script terminated by user.', 'timestamp': '2025-02-23T03:52:38.544615', 'data': {}}
+2025-02-23 03:52:38,544 - INFO - [Backend] - Sending SSE update: {'script_id': '18d72c5b2314497e82392b478b2d9fa4', 'type': '3', 'message': 'All positions squared off by user and script terminated by user.', 'timestamp': '2025-02-23T03:52:38.544615', 'data': {}}
+2025-02-23 03:54:32,019 - INFO - [Backend] - Starting the server...
+2025-02-23 03:54:32,019 - INFO - [Backend] - Starting the server...
+2025-02-23 03:55:32,622 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:32.622298', 'data': {}}
+2025-02-23 03:55:32,622 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:32.622298', 'data': {}}
+2025-02-23 03:55:33,643 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:33.642947', 'data': {}}
+2025-02-23 03:55:33,643 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:33.642947', 'data': {}}
+2025-02-23 03:55:34,648 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:34.648389', 'data': {}}
+2025-02-23 03:55:34,648 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:34.648389', 'data': {}}
+2025-02-23 03:55:35,653 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:35.653357', 'data': {}}
+2025-02-23 03:55:35,653 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:35.653357', 'data': {}}
+2025-02-23 03:55:36,658 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:36.658648', 'data': {}}
+2025-02-23 03:55:36,658 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:36.658648', 'data': {}}
+2025-02-23 03:55:37,664 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:37.664493', 'data': {}}
+2025-02-23 03:55:37,664 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:37.664493', 'data': {}}
+2025-02-23 03:55:38,669 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:38.669226', 'data': {}}
+2025-02-23 03:55:38,669 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:38.669226', 'data': {}}
+2025-02-23 03:55:39,673 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:39.673653', 'data': {}}
+2025-02-23 03:55:39,673 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:39.673653', 'data': {}}
+2025-02-23 03:55:40,678 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:40.678779', 'data': {}}
+2025-02-23 03:55:40,678 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:40.678779', 'data': {}}
+2025-02-23 03:55:41,683 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:41.683674', 'data': {}}
+2025-02-23 03:55:41,683 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:41.683674', 'data': {}}
+2025-02-23 03:55:42,689 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:42.689225', 'data': {}}
+2025-02-23 03:55:42,689 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:42.689225', 'data': {}}
+2025-02-23 03:55:43,697 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:43.696932', 'data': {}}
+2025-02-23 03:55:43,697 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:43.696932', 'data': {}}
+2025-02-23 03:55:44,702 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:44.702061', 'data': {}}
+2025-02-23 03:55:44,702 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:44.702061', 'data': {}}
+2025-02-23 03:55:45,708 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:45.708692', 'data': {}}
+2025-02-23 03:55:45,708 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:45.708692', 'data': {}}
+2025-02-23 03:55:46,713 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:46.713743', 'data': {}}
+2025-02-23 03:55:46,713 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:46.713743', 'data': {}}
+2025-02-23 03:55:47,718 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:47.718851', 'data': {}}
+2025-02-23 03:55:47,718 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:47.718851', 'data': {}}
+2025-02-23 03:55:48,723 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:48.723746', 'data': {}}
+2025-02-23 03:55:48,723 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:48.723746', 'data': {}}
+2025-02-23 03:55:49,728 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:49.728606', 'data': {}}
+2025-02-23 03:55:49,728 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:49.728606', 'data': {}}
+2025-02-23 03:55:50,733 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:50.733472', 'data': {}}
+2025-02-23 03:55:50,733 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:50.733472', 'data': {}}
+2025-02-23 03:55:51,738 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:51.738345', 'data': {}}
+2025-02-23 03:55:51,738 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:51.738345', 'data': {}}
+2025-02-23 03:55:52,743 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:52.743494', 'data': {}}
+2025-02-23 03:55:52,743 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:52.743494', 'data': {}}
+2025-02-23 03:55:53,751 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:53.751100', 'data': {}}
+2025-02-23 03:55:53,751 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:53.751100', 'data': {}}
+2025-02-23 03:55:54,757 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:54.757271', 'data': {}}
+2025-02-23 03:55:54,757 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:54.757271', 'data': {}}
+2025-02-23 03:55:55,763 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:55.763022', 'data': {}}
+2025-02-23 03:55:55,763 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:55.763022', 'data': {}}
+2025-02-23 03:55:56,769 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:56.769531', 'data': {}}
+2025-02-23 03:55:56,769 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:56.769531', 'data': {}}
+2025-02-23 03:55:57,774 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:57.774153', 'data': {}}
+2025-02-23 03:55:57,774 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:57.774153', 'data': {}}
+2025-02-23 03:55:58,779 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:58.779086', 'data': {}}
+2025-02-23 03:55:58,779 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:58.779086', 'data': {}}
+2025-02-23 03:55:59,784 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:59.784515', 'data': {}}
+2025-02-23 03:55:59,784 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:55:59.784515', 'data': {}}
+2025-02-23 03:56:00,788 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:00.788851', 'data': {}}
+2025-02-23 03:56:00,788 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:00.788851', 'data': {}}
+2025-02-23 03:56:01,794 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:01.794076', 'data': {}}
+2025-02-23 03:56:01,794 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:01.794076', 'data': {}}
+2025-02-23 03:56:02,800 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:02.800758', 'data': {}}
+2025-02-23 03:56:02,800 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:02.800758', 'data': {}}
+2025-02-23 03:56:03,806 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:03.806326', 'data': {}}
+2025-02-23 03:56:03,806 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:03.806326', 'data': {}}
+2025-02-23 03:56:04,816 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:04.816122', 'data': {}}
+2025-02-23 03:56:04,816 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:04.816122', 'data': {}}
+2025-02-23 03:56:05,821 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:05.821094', 'data': {}}
+2025-02-23 03:56:05,821 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:05.821094', 'data': {}}
+2025-02-23 03:56:06,826 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:06.826268', 'data': {}}
+2025-02-23 03:56:06,826 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:06.826268', 'data': {}}
+2025-02-23 03:56:07,832 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:07.832782', 'data': {}}
+2025-02-23 03:56:07,832 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:07.832782', 'data': {}}
+2025-02-23 03:56:08,837 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:08.837490', 'data': {}}
+2025-02-23 03:56:08,837 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:08.837490', 'data': {}}
+2025-02-23 03:56:09,842 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:09.842257', 'data': {}}
+2025-02-23 03:56:09,842 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:09.842257', 'data': {}}
+2025-02-23 03:56:10,847 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:10.847327', 'data': {}}
+2025-02-23 03:56:10,847 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:10.847327', 'data': {}}
+2025-02-23 03:56:11,852 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:11.852606', 'data': {}}
+2025-02-23 03:56:11,852 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:11.852606', 'data': {}}
+2025-02-23 03:56:12,859 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:12.858948', 'data': {}}
+2025-02-23 03:56:12,859 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:12.858948', 'data': {}}
+2025-02-23 03:56:13,864 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:13.864217', 'data': {}}
+2025-02-23 03:56:13,864 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:13.864217', 'data': {}}
+2025-02-23 03:56:14,868 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:14.868902', 'data': {}}
+2025-02-23 03:56:14,868 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:14.868902', 'data': {}}
+2025-02-23 03:56:15,874 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:15.874861', 'data': {}}
+2025-02-23 03:56:15,874 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:15.874861', 'data': {}}
+2025-02-23 03:56:16,880 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:16.880234', 'data': {}}
+2025-02-23 03:56:16,880 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:16.880234', 'data': {}}
+2025-02-23 03:56:17,885 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:17.885393', 'data': {}}
+2025-02-23 03:56:17,885 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:17.885393', 'data': {}}
+2025-02-23 03:56:18,890 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:18.890401', 'data': {}}
+2025-02-23 03:56:18,890 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:18.890401', 'data': {}}
+2025-02-23 03:56:19,895 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:19.895909', 'data': {}}
+2025-02-23 03:56:19,895 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:19.895909', 'data': {}}
+2025-02-23 03:56:20,901 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:20.901843', 'data': {}}
+2025-02-23 03:56:20,901 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:20.901843', 'data': {}}
+2025-02-23 03:56:21,908 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:21.908153', 'data': {}}
+2025-02-23 03:56:21,908 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:21.908153', 'data': {}}
+2025-02-23 03:56:22,914 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:22.914104', 'data': {}}
+2025-02-23 03:56:22,914 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:22.914104', 'data': {}}
+2025-02-23 03:56:23,918 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:23.918690', 'data': {}}
+2025-02-23 03:56:23,918 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:23.918690', 'data': {}}
+2025-02-23 03:56:24,923 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:24.923516', 'data': {}}
+2025-02-23 03:56:24,923 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:24.923516', 'data': {}}
+2025-02-23 03:56:25,928 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:25.928596', 'data': {}}
+2025-02-23 03:56:25,928 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:25.928596', 'data': {}}
+2025-02-23 03:56:26,934 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:26.934178', 'data': {}}
+2025-02-23 03:56:26,934 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '0', 'message': 'No data received from the data feed.', 'timestamp': '2025-02-23T03:56:26.934178', 'data': {}}
+2025-02-23 03:56:27,211 - INFO - [Backend] - Received SSE line: b'data: terminate'
+2025-02-23 03:56:27,211 - INFO - [Backend] - Received SSE line: b'data: terminate'
+2025-02-23 03:56:27,212 - INFO - [Backend] - Received terminate command.
+2025-02-23 03:56:27,212 - INFO - [Backend] - Received terminate command.
+2025-02-23 03:56:27,939 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '3', 'message': 'All positions squared off by user and script terminated by user.', 'timestamp': '2025-02-23T03:56:27.938852', 'data': {}}
+2025-02-23 03:56:27,939 - INFO - [Backend] - Sending SSE update: {'script_id': '0e61deda21ca45c3b2a024a03c1501a7', 'type': '3', 'message': 'All positions squared off by user and script terminated by user.', 'timestamp': '2025-02-23T03:56:27.938852', 'data': {}}
+2025-02-23 03:56:52,252 - INFO - [Backend] - Starting the server...
+2025-02-23 03:56:52,252 - INFO - [Backend] - Starting the server...
+2025-02-23 04:05:36,809 - INFO - [Backend] - Shutting down the server...
+2025-02-23 04:05:36,809 - INFO - [Backend] - Shutting down the server...
+2025-02-23 04:07:12,489 - INFO - [Backend] - Starting the server...
+2025-02-23 04:07:12,489 - INFO - [Backend] - Starting the server...
+2025-02-24 14:38:10,109 - INFO - [Backend] - Starting the server...
+2025-02-24 14:38:10,109 - INFO - [Backend] - Starting the server...
+2025-02-24 14:53:23,693 - INFO - [Backend] - Starting the server...
+2025-02-24 14:53:23,693 - INFO - [Backend] - Starting the server...
+2025-02-24 14:55:51,027 - INFO - [Backend] - Starting the server...
+2025-02-24 14:55:51,027 - INFO - [Backend] - Starting the server...
+2025-02-24 14:55:51,062 - INFO - [Backend] - Shutting down the server...
+2025-02-24 14:55:51,062 - INFO - [Backend] - Shutting down the server...
+2025-02-24 14:56:29,028 - INFO - [Backend] - Starting the server...
+2025-02-24 14:56:29,028 - INFO - [Backend] - Starting the server...
+2025-02-24 14:57:48,894 - INFO - [Backend] - Starting the server...
+2025-02-24 14:57:48,894 - INFO - [Backend] - Starting the server...
+2025-02-24 15:05:45,603 - INFO - [Backend] - Starting the server...
+2025-02-24 15:05:45,603 - INFO - [Backend] - Starting the server...
+2025-02-24 15:10:55,637 - INFO - [Backend] - Starting the server...
+2025-02-24 15:10:55,637 - INFO - [Backend] - Starting the server...
+2025-02-24 15:13:17,728 - INFO - [Backend] - Starting the server...
+2025-02-24 15:13:17,728 - INFO - [Backend] - Starting the server...
+2025-03-03 11:56:31,852 - INFO - [Backend] - Starting the server...
+2025-03-03 11:56:31,852 - INFO - [Backend] - Starting the server...
+2025-03-03 12:00:07,872 - INFO - [Backend] - Shutting down the server...
+2025-03-03 12:00:07,872 - INFO - [Backend] - Shutting down the server...
+2025-03-03 12:04:10,978 - INFO - [Backend] - Starting the server...
+2025-03-03 12:04:10,978 - INFO - [Backend] - Starting the server...
+2025-03-03 12:54:00,892 - INFO - [Backend] - Starting the server...
+2025-03-03 12:54:00,892 - INFO - [Backend] - Starting the server...
+2025-03-03 14:03:31,096 - INFO - [Backend] - Shutting down the server...
+2025-03-03 14:03:31,096 - INFO - [Backend] - Shutting down the server...

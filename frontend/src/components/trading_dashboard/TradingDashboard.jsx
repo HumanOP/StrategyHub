@@ -1,5 +1,6 @@
 import React, { useContext, useState, useEffect, useRef } from "react";
-import { FiDollarSign, FiTrendingUp, FiTrendingDown, FiShield, FiPercent, FiPlus, FiX } from "react-icons/fi";
+import {  FiTrendingUp, FiTrendingDown, FiShield, FiPercent, FiPlus, FiX } from "react-icons/fi";
+import { FaRupeeSign } from "react-icons/fa";
 import OptionFormScript1 from "../forms/OptionFormScript1";
 import OptionFormScript2 from "../forms/OptionFromScript2";
 import OptionFormScript3Tv from "../forms/OptionFormScript3Tv";
@@ -58,7 +59,7 @@ const TradingDashboard = ({ marginData }) => {
             }`}
           >
             <div className="flex space-x-4">
-              <StatCard theme={theme} icon={<FiDollarSign />} title="Available" value={marginData.availablecash} />
+              <StatCard theme={theme} icon={<FaRupeeSign />} title="Available" value={marginData.availablecash} />
               <StatCard theme={theme} icon={<FiShield />} title="Collateral" value={marginData.collateral} />
               <StatCard theme={theme} icon={<FiTrendingUp />} title="Unreal P&L" value={marginData.m2munrealized} />
               <StatCard theme={theme} icon={<FiTrendingDown />} title="Realized P&L" value={marginData.m2mrealized} />

@@ -1,4 +1,5 @@
 
+
 import datetime
 import time
 import json
@@ -100,70 +101,6 @@ def receive_user_sse(script_id):
                         print(f"Error processing SSE line: {e}")
     except Exception as e:
         print(f"Error in receive_user_sse: {e}")
-
-# def receive_user_sse(script_id):
-#     # def receive_user_sse(script_id):
-#     """
-#     Continuously listens for user commands via SSE and sets global flags accordingly.
-#     Handles both JSON and plain string data from the server.
-#     """
-#     global terminate_script, square_off_all
-#     try:
-#         # Connect to the FastAPI SSE endpoint
-#         url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={script_id}"
-        
-#         with requests.get(url_with_params, stream=True) as response:
-#             if response.status_code != 200:
-#                 print(f"Failed to connect to SSE endpoint: {response.status_code}")
-#                 return
-            
-#             # print("Connected to SSE endpoint.")
-            
-#             # Iterate through the stream
-            
-#             for line in response.iter_lines():
-#                 # print("line is ", line)
-#                 if line:
-#                     try:
-#                         # Decode the line and strip extra spaces
-#                         data_str = line.decode('utf-8').strip()
-#                         # print("data_str is ", data_str)
-
-#                         # Check if it starts with "data:"
-#                         if data_str.startswith("data:"):
-#                             data_str = data_str[5:].strip()  # Remove "data:" prefix and extra spaces
-
-#                         # print("Received data:", data_str)
-#                         command = data_str[8:]
-#                         # print(command)
-
-#                         # Try parsing as JSON, fallback to plain string
-#                         try:
-#                             # data = json.loads(data_str)
-#                             # command = data.get('command')
-                            
-#                             if command == 'terminate':
-#                                 terminate_script = True
-#                                 print("Received terminate command.")
-#                             elif command == 'squareoff':
-#                                 square_off_all = True
-#                                 print("Received square-off command.")
-#                         except json.JSONDecodeError:
-#                             # Handle plain string data
-#                             if data_str == 'terminate':
-#                                 terminate_script = True
-#                                 print("Received terminate command (string).")
-#                             elif data_str == 'squareoff':
-#                                 square_off_all = True
-#                                 print("Received square-off command (string).")
-#                             else:
-#                                 print(f"Unrecognized string command: {data_str}")
-#                     except Exception as e:
-#                         print(f"Error processing SSE line: {e}")
-#     except Exception as e:
-#         print(f"Error in receive_user_sse: {e}")
-        
-        
         
 def receive_tradingview_sse(script_id):
     global alert
@@ -178,8 +115,6 @@ def receive_tradingview_sse(script_id):
             
             # print("Connected to SSE endpoint.")
             
-            # Iterate through the stream
-            
             for line in response.iter_lines():
                  if line:
                     decoded_line = line.decode("utf-8")
@@ -190,85 +125,18 @@ def receive_tradingview_sse(script_id):
                         try:
                             parsed_data = json.loads(json_data)  # Parse JSON
                             print("Received JSON:", parsed_data)
-
-                            alert = parsed_data["message"]
-                            
+                            alert = parsed_data["message"]     
                             print("Alert is ", alert)
-                            # Accessing values
-                            # apikey = parsed_data["apikey"]
-                            # strategy = parsed_data["strategy"]
-                            # symbol = parsed_data["symbol"]
-                            # action = parsed_data["action"]
-                            # exchange = parsed_data["exchange"]
-                            # pricetype = parsed_data["pricetype"]
-                            # product = parsed_data["product"]
-                            # quantity = parsed_data["quantity"]
-                            # position_size = parsed_data["position_size"]
-                            symbol = alert["symbol"]
-                            action = alert["action"]
-                            exchange = alert["exchange"]
-
-                            # Use the values in your script
-                            print(f"Trading {symbol} with action {action} on {exchange} exchange")
 
                         except json.JSONDecodeError:
                             print("Error decoding JSON:", json_data)
                 
-                
-                
-                # print("line is ", line)
-                # if line:
-                #     try:
-                #         # Decode the line and strip extra spaces
-                #         data_str = line.decode('utf-8').strip()
-                #         # print("data_str is ", data_str)
-
-                #         # Check if it starts with "data:"
-                #         if data_str.startswith("data:"):
-                #             data_str = data_str[5:].strip()  # Remove "data:" prefix and extra spaces
-
-                #         # print("Received data:", data_str)
-                #         command = data_str[8:]
-                #         # print(command)
-
-                #         # Try parsing as JSON, fallback to plain string
-                #         try:
-                #             # data = json.loads(data_str)
-                #             # command = data.get('command')
-                            
-                #             if command == 'terminate':
-                #                 terminate_script = True
-                #                 print("Received terminate command.")
-                #             elif command == 'squareoff':
-                #                 square_off_all = True
-                #                 print("Received square-off command.")
-                #         except json.JSONDecodeError:
-                #             # Handle plain string data
-                #             if data_str == 'terminate':
-                #                 terminate_script = True
-                #                 print("Received terminate command (string).")
-                #             elif data_str == 'squareoff':
-                #                 square_off_all = True
-                #                 print("Received square-off command (string).")
-                #             else:
-                #                 print(f"Unrecognized string command: {data_str}")
-                #     except Exception as e:
-                #         print(f"Error processing SSE line: {e}")
     except Exception as e:
         print(f"Error in receive trading view: {e}")
 
 # ==============================
 # HELPER FUNCTIONS
 # ==============================
-def get_latest_prices(instrument, dataDict):
-    """
-    Fetch the latest prices for the given instrument.
-    """
-    data = dataDict.get(instrument)
-    if not data:
-        return None
-    return data
-
 def square_off_trade(trade, auth_token):
     """
     Square off a trade by placing a sell order.
@@ -302,10 +170,7 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
             if terminate_script:                    # Handle termination
                 for trade in open_trades:
                     square_off_trade(trade, auth_token)
-                    if trade['action'] == "BUY":
-                        realised_pnl += (latest_price - trade['entry_price']) * trade['quantity']
-                    elif trade['action'] == "SELL":
-                        realised_pnl += (trade['entry_price'] - latest_price) * trade['quantity']
+                    realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 square_off_all = False
                 print("All positions squared off since terminating script.")
@@ -316,10 +181,7 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
             if square_off_all:                      # Handle square-off command
                 for trade in open_trades:
                     square_off_trade(trade, auth_token)
-                    if trade['action'] == "BUY":
-                        realised_pnl += (latest_price - trade['entry_price']) * trade['quantity']
-                    elif trade['action'] == "SELL":
-                        realised_pnl += (trade['entry_price'] - latest_price) * trade['quantity']
+                    realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 square_off_all = False
                 send_sse_update( 2, "All positions squared off by user.", script_id)
@@ -329,60 +191,35 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
             if current_time >= sqoff_end_time:      # Square-off at the end time
                 for trade in open_trades:
                     square_off_trade(trade, auth_token)
-                    if trade['action'] == "BUY":
-                        realised_pnl += (latest_price - trade['entry_price']) * trade['quantity']
-                    elif trade['action'] == "SELL":
-                        realised_pnl += (trade['entry_price'] - latest_price) * trade['quantity']
+                    realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 send_sse_update( 3, "Script terminated at square-off time.",script_id, {"open_trades": len(open_trades)})
                 print("Square-off time reached. All open trades squared off.")
                 break
-            
-            # Status update for dashboard
-            open_qty = sum([trade['quantity'] for trade in open_trades]) if open_trades not in [None, []] else 0
-            sl = sum([trade['sl']*trade['quantity'] for trade in open_trades])/open_qty if open_qty else None
-            tp = sum([trade['tp']*trade['quantity'] for trade in open_trades])/open_qty if open_qty else None
-            unrealised_pnl = sum([(latest_price - trade['entry_price'])*trade['quantity'] for trade in open_trades]) if open_qty else 0
-            temp_pnl = realised_pnl + unrealised_pnl
-            send_sse_update( 1, "Regular script status update.",script_id, {
-                "latest_price": latest_price,
-                "sl": sl,
-                "tp": tp,
-                "open_trades": open_qty,
-                "pnl": temp_pnl,
-            })
-            
-            
-            
-            
-            # alert = get_tv_alert(symbol,exchange) # Get tv alerts
-                # {  # Alert payload
-                # "apikey": "c8dba883-bc3d-4935-92fd-d6c76584a043",
-                # "strategy": "Tradingview",
-                # "symbol": "RELIANCE",
-                # "action": "{{strategy.order.action}}",
-                # "exchange": "NSE",
-                # "pricetype": "MARKET",
-                # "product": "MIS",
-                # "quantity": "{{strategy.order.contracts}}",
-                # "position_size": "{{strategy.position_size}}"
-                # }  
-                
-                
-                
-                 
         
-            recent_prices = get_latest_prices(instrument, dataDict)
+            recent_prices = dataDict.get(instrument)
+            print(recent_prices)
+            print(instrument)
             if not recent_prices:
                 time.sleep(1)
+                send_sse_update( 0, "No incoming data.",script_id)
+                print("No incoming data.")
                 continue
-            recent_prices = list(dict.fromkeys(recent_prices.get("ltp")))
+            # recent_prices = list(dict.fromkeys(recent_prices.get("ltp")))
+            # recent_prices = list(dict.fromkeys(list(recent_prices.get("ltp"))))
+            recent_prices = list(recent_prices.get("ltp"))
+
+
+            print("hellopo",recent_prices)
             if len(recent_prices) < 5:
                 time.sleep(1)
-                continue                                # Wait for more data points
+                send_sse_update( 0, "Not enough data.",script_id)
+                print("Not enough data so waiting for more data.")
+                continue
             latest_price = recent_prices[-1]
             recent_prices = recent_prices[-5:]
             
+            # Check for trade triggers
             current_timestamp = time.time()
             if alert:
                 if current_timestamp - last_trigger_time >= triger_interval or len(open_trades) < max_pyramiding:
@@ -416,7 +253,6 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                         last_trigger_time = time.time()  # Update last trigger time
                         print(f"Order placed at {latest_price}, \nOrder ID: {order_id}, \nDetails: {order_payload}")
                     
-                    
                     alert = None    
 
             # Manage open trades
@@ -426,8 +262,8 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                     if increment_for_trail not in [None, 0]:
                         if latest_price - trade.get('best_price', trade['entry_price']) >= increment_for_trail:
                             trade['best_price'] = latest_price
-                            trade['sl'] = trade['sl'] + trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else trade['sl']
-                            trade['tp'] = trade['tp'] + trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else trade['tp']
+                            trade['sl'] += trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else 0
+                            trade['tp'] += trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else 0
                     
                     if latest_price <= trade['sl']:
                         condition = "Stop Loss"
@@ -438,8 +274,8 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                     if increment_for_trail not in [None, 0]:
                         if trade.get('best_price', trade['entry_price']) - latest_price >= increment_for_trail:
                             trade['best_price'] = latest_price
-                            trade['sl'] = trade['sl'] - trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else trade['sl']
-                            trade['tp'] = trade['tp'] - trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else trade['tp']
+                            trade['sl'] -= trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else 0
+                            trade['tp'] -= trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else 0
                             
                     if latest_price >= trade['sl']:
                         condition = "Stop Loss"
@@ -449,11 +285,23 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                 if condition:
                     print(f"{condition} hit. Squaring off trade.")
                     square_off_trade(trade, auth_token)
-                    if trade['action'] == "BUY":
-                        realised_pnl += (latest_price - trade['entry_price']) * trade['quantity']
-                    elif trade['action'] == "SELL":
-                        realised_pnl += (trade['entry_price'] - latest_price) * trade['quantity']
+                    realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                     open_trades.remove(trade)
+                    
+            
+            # Status update for dashboard
+            open_qty = sum([trade['quantity'] for trade in open_trades]) if open_trades not in [None, []] else 0
+            sl = sum([trade['sl']*trade['quantity'] for trade in open_trades])/open_qty if open_qty else None
+            tp = sum([trade['tp']*trade['quantity'] for trade in open_trades])/open_qty if open_qty else None
+            unrealised_pnl = sum([(latest_price - trade['entry_price'])*trade['quantity'] for trade in open_trades]) if open_qty else 0
+            pnl = realised_pnl + unrealised_pnl
+            send_sse_update( 1, "Regular script status update.",script_id, {
+                "latest_price": latest_price,
+                "open_trades": open_qty,
+                "PnL": pnl,
+                "SL": sl,
+                "TP": tp,
+            })
     
             time.sleep(1)                      # Delay to match the 1-second interval
             

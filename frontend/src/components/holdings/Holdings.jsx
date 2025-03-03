@@ -1,119 +1,64 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { ThemeContext } from '../../context/ThemeContext';
 
 const Holdings = ({ portfolioStats, holdingsData }) => {
+    const { theme } = useContext(ThemeContext);
+
     return (
-        <div className="w-full">
+        <div className={`w-full p-6 transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-900'}`}>
             {/* Header */}
-            <div className="section-header">
-                <h1 className="text-2xl font-semibold text-base-content">
-                    Investor Summary
-                </h1>
+            <div className="mb-6">
+                <h1 className="text-3xl font-bold">Investor Summary</h1>
             </div>
 
             {/* Holdings Summary Dashboard Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {/* Total Holding Value Card */}
-                <div className="stat-card">
-                    <div className="stat">
-                        <div className="stat-title">Total Holding Value</div>
-                        <div className="stat-value text-primary">
-                            {portfolioStats.totalholdingvalue.toFixed(2)}
+                {[
+                    { title: 'Total Holding Value', value: portfolioStats.totalholdingvalue },
+                    { title: 'Total Investment Value', value: portfolioStats.totalinvvalue },
+                    { title: 'Total Profit and Loss', value: portfolioStats.totalprofitandloss },
+                    { title: 'Total PnL Percentage', value: portfolioStats.totalpnlpercentage }
+                ].map((stat, index) => (
+                    <div key={index} className={`p-4 rounded-lg shadow-lg transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
+                        <div className="text-lg font-medium mb-2">{stat.title}</div>
+                        <div className={`text-2xl font-semibold ${stat.value > 0 ? 'text-green-400' : 'text-red-400'}`}>
+                            {typeof stat.value === 'number' ? stat.value.toFixed(2) : 'N/A'}
                         </div>
                     </div>
-                </div>
-
-                {/* Total Investment Value Card */}
-                <div className="stat-card">
-                    <div className="stat">
-                        <div className="stat-title">Total Investment Value</div>
-                        <div className="stat-value text-secondary">
-                            {portfolioStats.totalinvvalue.toFixed(2)}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Total Profit and Loss Card */}
-                <div className="stat-card">
-                    <div className="stat">
-                        <div className="stat-title">Total Profit and Loss</div>
-                        <div
-                            className={`stat-value ${portfolioStats.totalprofitandloss > 0
-                                    ? 'text-success'
-                                    : 'text-error'
-                                }`}
-                        >
-                            {portfolioStats.totalprofitandloss.toFixed(2)}
-                        </div>
-                    </div>
-                </div>
-
-                {/* Total PnL Percentage Card */}
-                <div className="stat-card">
-                    <div className="stat">
-                        <div className="stat-title">Total PnL Percentage</div>
-                        <div
-                            className={`stat-value ${portfolioStats.totalpnlpercentage > 0
-                                    ? 'text-success'
-                                    : 'text-error'
-                                }`}
-                        >
-                            {portfolioStats.totalpnlpercentage.toFixed(2)}%
-                        </div>
-                    </div>
-                </div>
+                ))}
             </div>
 
             {/* Holdings Table */}
-            <div className="card bg-base-100 shadow-lg">
-                <div className="card-body">
+            <div className={`rounded-lg shadow-lg overflow-hidden transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
+                <div className="p-4">
                     <div className="overflow-x-auto">
-                        <table className="table w-full">
+                        <table className="table-auto w-full border-collapse">
                             <thead>
-                                <tr>
-                                    <th>Trading Symbol</th>
-                                    <th>Exchange</th>
-                                    <th>Quantity</th>
-                                    <th>Product</th>
-                                    <th>Profit and Loss</th>
-                                    <th>PnL Percentage</th>
+                                <tr className={`text-left font-semibold text-sm uppercase ${theme === 'dark' ? 'bg-gray-700 text-gray-200' : 'bg-gray-300 text-gray-700'}`}>
+                                    <th className="px-4 py-3">Trading Symbol</th>
+                                    <th className="px-4 py-3">Exchange</th>
+                                    <th className="px-4 py-3">Quantity</th>
+                                    <th className="px-4 py-3">Product</th>
+                                    <th className="px-4 py-3">Profit and Loss</th>
+                                    <th className="px-4 py-3">PnL Percentage</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {holdingsData.map((holding, index) => (
-                                    <tr key={index} className="hover">
-                                        <td className="font-medium">{holding.symbol}</td>
-                                        <td>
-                                            <span
-                                                className={`badge badge-${holding.exchange.toLowerCase()}`}
-                                            >
-                                                {holding.exchange}
-                                            </span>
+                                    <tr key={index} className={`hover:bg-opacity-50 ${theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}`}>
+                                        <td className="px-4 py-3 font-medium">{holding.symbol}</td>
+                                        <td className="px-4 py-3">
+                                            <span className={`badge px-2 py-1 rounded ${theme === 'dark' ? 'bg-gray-600 text-gray-200' : 'bg-gray-300 text-gray-700'}`}>{holding.exchange}</span>
                                         </td>
-                                        <td>{holding.quantity}</td>
-                                        <td>
-                                            <div className="badge badge-ghost">{holding.product}</div>
+                                        <td className="px-4 py-3">{holding.quantity}</td>
+                                        <td className="px-4 py-3">
+                                            <div className={`px-2 py-1 rounded ${theme === 'dark' ? 'bg-gray-600 text-gray-200' : 'bg-gray-300 text-gray-700'}`}>{holding.product}</div>
                                         </td>
-                                        <td
-                                            className={
-                                                holding.pnl > 0
-                                                    ? 'text-success'
-                                                    : holding.pnl < 0
-                                                        ? 'text-error'
-                                                        : ''
-                                            }
-                                        >
-                                            {holding.pnl}
+                                        <td className={`px-4 py-3 ${holding.pnl > 0 ? 'text-green-400' : holding.pnl < 0 ? 'text-red-400' : ''}`}>
+                                            {typeof holding.pnl === 'number' ? holding.pnl.toFixed(2) : 'N/A'}
                                         </td>
-                                        <td
-                                            className={
-                                                holding.pnlpercent > 0
-                                                    ? 'text-success'
-                                                    : holding.pnlpercent < 0
-                                                        ? 'text-error'
-                                                        : ''
-                                            }
-                                        >
-                                            {holding.pnlpercent.toFixed(2)}%
+                                        <td className={`px-4 py-3 ${holding.pnlpercent > 0 ? 'text-green-400' : holding.pnlpercent < 0 ? 'text-red-400' : ''}`}>
+                                            {typeof holding.pnlpercent === 'number' ? holding.pnlpercent.toFixed(2) + '%' : 'N/A'}
                                         </td>
                                     </tr>
                                 ))}

@@ -216,6 +216,7 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
             recent_prices = get_latest_prices(instrument, dataDict)
             if not recent_prices:
                 print("no data in recent prices")
+                # send_sse_update( 0, "No data received from the data feed.", script_id)
                 time.sleep(1)
                 continue
             recent_prices = list(dict.fromkeys(recent_prices.get("ltp")))

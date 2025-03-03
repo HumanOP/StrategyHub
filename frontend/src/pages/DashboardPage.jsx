@@ -12,7 +12,7 @@ function DashboardPage() {
     const [formData, setOptionFormsTableData] = useState(null);
 
     const authToken = sessionStorage.getItem("authToken")
-
+    // console.log(authToken)
 
 
 
@@ -108,15 +108,34 @@ function DashboardPage() {
     }, []);
 
 
-    const handleApiCall = async (script_id) => {
+    // useEffect(() => {
+    //     const loadOptionForms = async () => {
+    //         try {
+    //             const tabledata = await fetchOptionForms();
+    //             setOptionFormsTableData(prevData => {
+    //                 return JSON.stringify(prevData) === JSON.stringify(tabledata) ? prevData : tabledata;
+    //             });
+    //             console.log("table", tabledata);
+    //             console.log("check1");
+    //         } catch (err) {
+    //             console.log(err);
+    //             console.log("check2");
+    //         }
+    //     };
+    
+    //     loadOptionForms();
+    // }, []);
+    
+
+
+    const handleApiCall = async (script_id, actionType) => {
         try {
-            // scriptName = "1234"
             const payload = {
-                key: script_id, // Use the script name as the key
-                data: "terminate", // The action data
+                key: script_id,
+                data: actionType, // Dynamic action type
             };
             console.log("payload", payload);
-
+    
             const response = await fetch("http://localhost:8000/send_event_to_server_from_frontend", {
                 method: "POST",
                 headers: {
@@ -124,7 +143,7 @@ function DashboardPage() {
                 },
                 body: JSON.stringify(payload),
             });
-
+    
             if (response.status === 200) {
                 const result = await response.json();
                 console.log("API Response:", result);
@@ -138,7 +157,6 @@ function DashboardPage() {
             alert("An error occurred while performing the action.");
         }
     };
-
 
 
 
@@ -184,10 +202,29 @@ function DashboardPage() {
     // const eventList = Object.values(events);
     const [mergedData, setMergedData] = useState([]);
 
+    // useEffect(() => {
+    //     if (!formData || !eventData) return;
+
+    //     // Merge formData and eventData based on scriptID
+    //     const merged = formData.map((formItem) => {
+    //         const eventItem = eventData.find((e) => e.script_id === formItem.scriptID) || {};
+    //         return {
+    //             ...formItem,
+    //             type: eventItem.type || "N/A",
+    //             message: eventItem.message || "N/A",
+    //             open_trades: eventItem.data?.open_trades || "N/A",
+    //             latest_price: eventItem.data?.latest_price || "N/A",
+    //             recent_prices: eventItem.data?.recent_prices || [],
+    //             timestamp: eventItem.timestamp || "N/A",
+    //         };
+    //     });
+    //     setMergedData(merged);
+    // }, [formData, eventData]);
+
+
     useEffect(() => {
         if (!formData || !eventData) return;
-
-        // Merge formData and eventData based on scriptID
+    
         const merged = formData.map((formItem) => {
             const eventItem = eventData.find((e) => e.script_id === formItem.scriptID) || {};
             return {
@@ -198,10 +235,19 @@ function DashboardPage() {
                 latest_price: eventItem.data?.latest_price || "N/A",
                 recent_prices: eventItem.data?.recent_prices || [],
                 timestamp: eventItem.timestamp || "N/A",
+                PnL: eventItem.data?.PnL || "N/A",
+                SL: eventItem.data?.SL || "N/A",
+                TP: eventItem.data?.TP || "N/A",
             };
         });
-        setMergedData(merged);
+    
+        // Only update state if merged data is actually different
+        setMergedData((prevMerged) =>
+            JSON.stringify(prevMerged) === JSON.stringify(merged) ? prevMerged : merged
+        );
+    
     }, [formData, eventData]);
+    
 
     if (loading && authToken) {
         return <div>Loading...</div>;
@@ -216,10 +262,83 @@ function DashboardPage() {
             <TradingDashboard marginData={marginData} />
 
 
-
-
             <div>
+        <table style={tableStyles}>
+            <thead>
+                <tr>
+                    <th style={thStyles}>Script ID</th>
+                    <th style={thStyles}>Enable/Disable</th>
+                    <th style={thStyles}>Underlying Name</th>
+                    <th style={thStyles}>Open Trades</th>
+                    <th style={thStyles}>Latest Price</th>
+                    <th style={thStyles}>Status</th>
+                    <th style={thStyles}>Square Off</th>
+                    <th style={thStyles}>Terminate</th>
+                </tr>
+            </thead>
+            <tbody>
+                {mergedData.map((row, index) => (
+                    <tr key={index}>
+                        <td style={tdStyles}>
+                            <span
+                                title={`Type: ${row.type}, Message: ${row.message}`}
+                                style={{ cursor: 'help', textDecoration: 'underline' }}
+                            >
+                                {row.scriptID || 'N/A'}
+                            </span>
+                        </td>
+                        <td style={tdStyles}>
+                            <input 
+                                type="checkbox" 
+                                onChange={() => handleApiCall(row.scriptID, 'toggle')} 
+                            />
+                        </td>
+                        <td style={tdStyles}>
+                            <span
+                                title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
+                                style={{ cursor: 'help', textDecoration: 'underline' }}
+                            >
+                                {row.underlyingName || 'N/A'}
+                            </span>
+                        </td>
+                        <td style={tdStyles}>{row.open_trades}</td>
+                        <td style={tdStyles}>
+                            <span
+                                title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}, PnL: ${row.PnL || 'N/A'}, SL: ${row.SL || 'N/A'}, TP: ${row.TP || 'N/A'}`}
+                                style={{ cursor: 'help', textDecoration: 'underline' }}
+                            >
+                                {row.latest_price}
+                            </span>
+                        </td>
+                        <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green' }}>
+                            {row.type !== '1' ? 'Inactive' : 'Active'}
+                        </td>
+                        <td style={tdStyles}>
+                            <button
+                                onClick={() => handleApiCall(row.scriptID, 'square_off')}
+                                style={buttonStyles}
+                                disabled={!row.scriptID}
+                            >
+                                Square Off
+                            </button>
+                        </td>
+                        <td style={tdStyles}>
+                            <button
+                                onClick={() => handleApiCall(row.scriptID, 'terminate')}
+                                style={buttonStyles}
+                                disabled={!row.scriptID}
+                            >
+                                Terminate
+                            </button>
+                        </td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
+    </div>
+
                 {/* <h2>Merged Trading Data</h2> */}
+            {/* <div>
                 <table style={tableStyles}>
                     <thead>
                         <tr>
@@ -259,58 +378,6 @@ function DashboardPage() {
                                     <button
                                         onClick={() => handleApiCall(row.scriptID)}
                                         style={buttonStyles}
-                                        disabled={!row.scriptID}
-                                    >
-                                        Perform Action
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
-
-            {/* <div style={{ padding: "20px" }}>
-                <h2>Merged Trading Data</h2>
-                <table border="1" style={{ width: "100%", borderCollapse: "collapse" }}>
-                    <thead>
-                        <tr>
-                            <th>Script ID</th>
-                            <th>Type</th>
-                            <th>Message</th>
-                            <th>Underlying Name</th>
-                            <th>Open Trades</th>
-                            <th>Latest Price</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {mergedData.map((row, index) => (
-                            <tr key={index}>
-                                <td>{row.scriptID || "N/A"}</td>
-                                <td>{row.type}</td>
-                                <td>{row.message}</td>
-                                <td>
-                                    <span
-                                        title={`SL: ${row.sl || "N/A"}, TP: ${row.tp || "N/A"}, Increment: ${row.incrementInProfitForTrail || "N/A"}, GridTop: ${row.gridTopLevel || "N/A"}, GridBottom: ${row.gridBottomLevel || "N/A"}, GridInterval: ${row.gridInterval || "N/A"}, TrailTPBy: ${row.trailTakeProfitBy || "N/A"}, TrailSLBy: ${row.trailStopLossBy || "N/A"}, SqOffTime: ${row.sqoffEndTime || "N/A"}`}
-                                        style={{ cursor: "help", textDecoration: "underline" }}
-                                    >
-                                        {row.underlyingName || "N/A"}
-                                    </span>
-                                </td>
-                                <td>{row.open_trades}</td>
-                                <td>
-                                    <span
-                                        title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(", ") : "N/A"}, Timestamp: ${row.timestamp}`}
-                                        style={{ cursor: "help", textDecoration: "underline" }}
-                                    >
-                                        {row.latest_price}
-                                    </span>
-                                </td>
-                                <td>
-                                    <button
-                                        onClick={() => handleApiCall(row.scriptID)}
-                                        style={{ padding: "5px 10px", cursor: "pointer" }}
                                         disabled={!row.scriptID}
                                     >
                                         Perform Action

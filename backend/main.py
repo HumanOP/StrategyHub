@@ -2,64 +2,40 @@ import uvicorn
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+import os
 
 from data_and_script import check_uid
 
-from routers import orders, broker_connect, run_script
-
 from upstox.database import master_contract_db
-
 from upstox.database.master_contract_db import init_db
-from routers.run_script import init_manager
-
-from routers.run_script import shutdown_manager_and_scripts
-
-from routers.run_script import convert_new_trading_symbol
-
-
 from upstox.database.master_contract_db import master_contract_download
 from upstox.database.master_contract_db import  get_brsymbol
 
+from routers import orders, broker_connect, run_script
+from routers.run_script import init_manager
+from routers.run_script import shutdown_manager_and_scripts
+from routers.run_script import convert_new_trading_symbol
+
 import threading
-
-
-
-from logger_config import logger, listener
-
-
 
 from sqlalchemy import Column, Integer, String, create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 import hashlib
 
-def write_hello_world_to_file(file_path: str):
-    with open(file_path, 'w') as file:
-        file.write("Hello, World!")
-
-
+from logger_config import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    print("Starting the server...")
     logger.info("Starting the server...")
     init_db()
-    ### remember to uncomment this !!!!!!!
     threading.Thread(target=master_contract_download).start()
-
-    
     init_manager()
-
     
     yield
-    
 
     shutdown_manager_and_scripts()
-    print(". . . . .  shutting down")
-    logger.info("Shutting down the server...")
-    listener.stop()
-
-
+    logger.info("... shutting down the server.")
 
 
 app = FastAPI(debug=True, lifespan=lifespan)
@@ -79,8 +55,8 @@ app.add_middleware(
 
 
 
-DATABASE_URL = "sqlite:///./users.db"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
+USERS_DATABASE_URL = os.getenv('USERS_DATABASE_URL')
+engine = create_engine(USERS_DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -140,16 +116,8 @@ class TvData(BaseModel):
 
 @app.post("/tvjson")
 def tvjson(data: TvData):
-    
-    print("hellp")
-    print(data.expiry)
     symbol = get_brsymbol(data.underlying_name, data.strike_price, data.option_type, data.expiry)
     symbol = convert_new_trading_symbol(symbol)
-    # symbol -> xyz, instrument -> xyz_1234
-    # symbol -> x y z something, intrument -> ()
-    
-    
-    
     
     # instrumentkey= get_token_by_symbol_and_exchange(symbol, scriptArg.exchange).get('token','')
     response_data = {
@@ -162,19 +130,10 @@ def tvjson(data: TvData):
     
     return response_data
     
-
-
-
-
-
-
 app.include_router(orders.router)
 app.include_router(broker_connect.router)
 app.include_router(master_contract_db.router)
 app.include_router(run_script.router)
-
-
-## to be removed
 app.include_router(check_uid.router)
 
 

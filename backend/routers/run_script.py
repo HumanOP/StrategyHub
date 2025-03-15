@@ -1,34 +1,24 @@
 from fastapi import APIRouter, HTTPException, Request
-
 from fastapi.responses import StreamingResponse
 
 from multiprocessing import Manager
-
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
-
-from data_and_script.script_data_starter import subscribe_market_and_add_script
-
 import anyio
-
 import asyncio
 import threading
 import queue
-
-
-
-
-
-router = APIRouter(tags=["Run Script"])
-
-
-
-
-
-
 import re
 import pandas as pd
+import time
+import json
+
+
+from data_and_script.script_data_starter import subscribe_market_and_add_script
+from logger_config import logger
+
+router = APIRouter(tags=["Run Script"])
 
 def convert_trading_symbol(trading_symbol: str) -> str:
     underlying = re.match(r"[A-Z]+", trading_symbol).group()
@@ -50,12 +40,6 @@ def convert_trading_symbol(trading_symbol: str) -> str:
 # new_trading_symbol = convert_trading_symbol(trading_symbol)
 # print(new_trading_symbol)
 
-
-
-
-# import re
-
-
 def convert_new_trading_symbol(new_trading_symbol: str) -> str:
     match = re.match(r"([A-Z]+) (\d+) ([CP]E) (\d{2} [A-Z]{3} \d{2})", new_trading_symbol)
     if match:
@@ -74,16 +58,9 @@ def convert_new_trading_symbol(new_trading_symbol: str) -> str:
 # trading_symbol = convert_new_trading_symbol(new_trading_symbol)
 # print(trading_symbol)
 
-
-
-
-
-
-
 @router.get("/temp")
 async def temp():
     return {"message": "Hello World"}
-
 
 class TradingViewPayload(BaseModel):
     symbol: str
@@ -94,9 +71,9 @@ class TradingViewPayload(BaseModel):
 @router.post("/webhook")
 async def webhook(payload: TradingViewPayload, request: Request):
     # Log the incoming request for debugging
-    print(f"Received webhook: {payload}")
-    print(f"Request headers:  {request.headers}")
-    print(f"Request :  {request}")
+    logger.info(f"Received webhook: {payload}")
+    logger.debug(f"Request headers:  {request.headers}")
+    logger.debug(f"Request :  {request}")
 
     # Optional: You can verify the authenticity of the request here
     # Example: Verify if the request contains a specific token or secret
@@ -108,11 +85,11 @@ async def webhook(payload: TradingViewPayload, request: Request):
 
     # Process the payload
     if payload.condition == "buy":
-        print(f"Trigger Buy action for {payload.symbol} at {payload.price}")
+        logger.info(f"Trigger Buy action for {payload.symbol} at {payload.price}")
     elif payload.condition == "sell":
-        print(f"Trigger Sell action for {payload.symbol} at {payload.price}")
+        logger.info(f"Trigger Sell action for {payload.symbol} at {payload.price}")
     else:
-        print(f"Unknown condition: {payload.condition}")
+        logger.error(f"Unknown condition: {payload.condition}")
 
     # Respond to TradingView
     return {"status": "OK"}
@@ -124,8 +101,7 @@ scriptDict = {}
 
 frontend_to_server_dict = {}
 tradingview_to_server_dict = {}
-tv_symbol_to_scriptID = {}
-
+symbol_to_scriptID = {}
 
 script_to_server_queue = asyncio.Queue()
 
@@ -145,7 +121,7 @@ def shutdown_manager_and_scripts():
         script.terminate()
 
     manager.shutdown()
-    print("Manager and scripts terminated successfully.")
+    logger.info("Manager and scripts terminated successfully.")
 
 
 class ScriptData(BaseModel):
@@ -183,25 +159,13 @@ async def submit_form(data: ScriptData):
     global scriptDict
     global frontend_to_server_dict
     global manDict
-    global tv_symbol_to_scriptID
+    global symbol_to_scriptID
     auth_token = data.authToken
 
-    print("Form Data Received:")
-    print(data)
-    
-    
-    
-    # print(manDict)
-    
+    logger.info("Form Data Received: ", data)
+
     scriptID, symbol  = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
-    # print(temp)
-    
-    # tv_symbol = convert_new_trading_symbol(symbol)
-    
-    # tv_symbol_to_scriptID[tv_symbol] = scriptID
-    
-    tv_symbol_to_scriptID[symbol] = scriptID
-    
+    symbol_to_scriptID[symbol] = scriptID
     
     data.authToken = None
     data.scriptID = scriptID
@@ -209,18 +173,12 @@ async def submit_form(data: ScriptData):
     form_data_store.append(data)
     # print(data)
     # threading.Thread(target=temp_func, args=(auth_token, data, manDict)).start()
-    # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
-    
+    # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)    
     return {"message": "Form submitted successfully!", "data": data}
-
-
-
 
 @router.get("/get_option_forms")
 async def get_forms():
     return form_data_store
-
-
 
 async def event_from_script():
     while True:
@@ -241,21 +199,14 @@ class Payload(BaseModel):
 @router.post("/get_sse_from_script_to_server")
 async def get_sse_from_script_to_server(payload: Payload):    
     await script_to_server_queue.put(payload.model_dump())
-
     return {"message": "Data received successfully!"}
-
-
-
 
 @router.get("/lolbhai_abhi_ke_lie")
 async def stream_events():
     async def event_generator():
         while True:
-            # Wait for data in the queue
-            data = await script_to_server_queue.get()
-            # Ensure the data is a JSON string
-            yield f"data: {json.dumps(data)}\n\n"
-
+            data = await script_to_server_queue.get()       # Wait for data in the queue
+            yield f"data: {json.dumps(data)}\n\n"           # Ensure the data is a JSON string
     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 # import json
@@ -296,10 +247,6 @@ async def stream_events():
 # async def get_sse_from_server_to_script(script_id: str):
 #     return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
 
-
-
-
-import json
 def put_event_in_queue(script_id, event):
     global frontend_to_server_dict
     """Add an event to the queue synchronously."""
@@ -308,26 +255,21 @@ def put_event_in_queue(script_id, event):
     
     frontend_to_server_dict[script_id].put(json.loads(event))
 
-
 class DataRequest(BaseModel):
     key: str
     data: str
 
-
 @router.post("/send_event_to_server_from_frontend")
 async def send_event_to_server_from_fronted(request: DataRequest):
     global frontend_to_server_dict
-    print("datarecived")
+    logger.debug("Data recieved")
     key = request.key
     data = request.data
-
-    # Create a new queue if key doesn't exist in the shared dictionary
-    if key not in frontend_to_server_dict:
+    
+    if key not in frontend_to_server_dict:              # Create a new queue if key doesn't exist in the shared dictionary
         frontend_to_server_dict[key] = queue.Queue()
 
-    # Put the data into the queue
-    frontend_to_server_dict[key].put(data)
-
+    frontend_to_server_dict[key].put(data)              # Put the data into the queue
     return {"message": "Data added successfully"}
     # try:
     #     # Add event to the queue in a thread-safe way
@@ -337,22 +279,16 @@ async def send_event_to_server_from_fronted(request: DataRequest):
     # except KeyError:
     #     raise HTTPException(status_code=404, detail="Script ID not found.")
 
-
-
 def get_event_from_queue(script_id):
     global frontend_to_server_dict
     """Fetch an event from the queue synchronously."""
     return frontend_to_server_dict[script_id].get()
-
-
-# import asyncio
 
 def get_event_from_queue_non_blocking(script_id):
     global frontend_to_server_dict
     if script_id not in frontend_to_server_dict:
         raise KeyError(f"Script ID {script_id} not found.")
     try:
-        # Try fetching without blocking
         return frontend_to_server_dict[script_id].get_nowait()
     except queue.Empty:
         return None
@@ -364,39 +300,32 @@ async def event_from_frontend(script_id):
         # yield f"{{data: {event}\n\n}}"
         event = await anyio.to_thread.run_sync(get_event_from_queue_non_blocking, script_id)
         if event is not None:
-            print(event)
+            logger.debug(event)
             yield f"{json.dumps(event)}\n"
         await asyncio.sleep(0.5) 
         
-# Glock =         
-import time
 def event_stream(key: str):
-    global frontend_to_server_dict
-    q = frontend_to_server_dict.get(key)
-    print("key is ", key)
-    
-    if not q:
+    """Generator function to stream events for a given key using Server-Sent Events (SSE)."""
+    q = frontend_to_server_dict.get(key)    
+    if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
-
-    # Create a generator that simulates SSE stream
-    print("data streaming")
+    
+    logger.debug("Data streaming for ", key)
     def generate_sse():
+        """SSE generator that continuously yields data from the queue."""
         while True:
             try:
-                print("data jaa raha hai ")
-                # Wait until there's data in the queue
-                # data = q.get(timeout=60)  # Timeout after 60 seconds (optional)
-                data = q.get(timeout=5)  # Timeout after 60 seconds (optional)
+                logger.debug("Sending data...")
+                data = q.get(timeout=5)  # Wait up to 5 seconds for new data
+                
                 if data:
-                    print("yeild hone vala hai  hai ")
-                    # Format as SSE (data: <value>\n\n)
-                    yield f"data: {data}\n\n"
+                    json_data = json.dumps({"message": data})  # Wrap data in JSON
+                    yield f"data: {json_data}\n\n"  # SSE format
             except queue.Empty:
-                print("queue empty")
+                logger.debug("Queue empty, sending keep-alive... for ", key)
                 time.sleep(1)
-                # If queue is empty, continue waiting for new data
                 continue
-
+    
     return generate_sse()
 
         
@@ -404,76 +333,55 @@ def event_stream(key: str):
 @router.get("/get_sse_from_server_to_script")
 async def get_sse_from_server_to_script(script_id: str):
     global frontend_to_server_dict
-    # Create or fetch the queue for this key
-    print("data manga hai script ne")
+    logger.debug("Received request from script for frontend.")
     if script_id not in frontend_to_server_dict:
         frontend_to_server_dict[script_id] = queue.Queue()
 
-    # Use StreamingResponse and set correct headers for SSE
     response = StreamingResponse(event_stream(script_id), media_type="text/event-stream")
-
-    # Ensure proper SSE headers are set
     response.headers["Cache-Control"] = "no-cache"
     response.headers["Connection"] = "keep-alive"
     response.headers["Content-Type"] = "text/event-stream"
-
     return response  
-    
     
 
 def trading_view_event_stream(key: str):
-    global tradingview_to_server_dict
+    """Generator function to stream events for a given key using Server-Sent Events (SSE)."""
     q = tradingview_to_server_dict.get(key)
-    # print("key is ", key)
-    
-    if not q:
+    if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
-
-    # # Create a generator that simulates SSE stream
-    # print("data streaming")
+    
+    logger.debug("Data streaming for ", key)
     def generate_sse():
+        """SSE generator that continuously yields data from the queue."""
         while True:
             try:
-                print("data jaa raha hai ")
-                # Wait until there's data in the queue
-                data = q.get(timeout=5)  # Timeout after 5 seconds
-
+                logger.debug("Sending data...")
+                data = q.get(timeout=5)                         # Wait up to 5 seconds for new data
+                
                 if data:
-                    print("yeild hone vala hai ")
-                    
-                    # Convert data to JSON and format as SSE
-                    json_data = json.dumps({"message": data})  # Wrap data in a JSON object
-                    yield f"data: {json_data}\n\n"  # SSE format
+                    json_data = json.dumps({"message": data})   # Wrap data in JSON
+                    yield f"data: {json_data}\n\n"              # SSE format
             except queue.Empty:
-                print("queue empty")
+                logger.debug("Queue empty, sending keep-alive... for ", key)
                 time.sleep(1)
                 continue
-
+    
     return generate_sse()
-
-
-
 
 @router.get("/get_sse_from_trading_view_to_script")
 async def get_sse_from_trading_view_to_script(script_id: str):
     global tradingview_to_server_dict
-    # Create or fetch the queue for this key
-    print("data manga hai trading view script ne")
+    logger.debug("Received request from script for TradingView alert.")
     if script_id not in tradingview_to_server_dict:
         tradingview_to_server_dict[script_id] = queue.Queue()
     
     response = StreamingResponse(trading_view_event_stream(script_id), media_type="text/event-stream")
-
     response.headers["Cache-Control"] = "no-cache"
     response.headers["Connection"] = "keep-alive"
     response.headers["Content-Type"] = "text/event-stream"
-
-    return response 
-
+    return response
 
 
-
-from pydantic import BaseModel
 class TradingViewMessage(BaseModel):
     # apikey: str
     # strategy: str
@@ -488,23 +396,19 @@ class TradingViewMessage(BaseModel):
 import json
 @router.post("/tradingview")
 def tradingview(message : TradingViewMessage):
-    global tv_symbol_to_scriptID
+    global symbol_to_scriptID
     global tradingview_to_server_dict
     try:
-        # Print the received message
-        print("Received TradingView Alert:")
-        # print(message.model_dump())
+        logger.info("Received TradingView Alert:")
         dic_message = message.model_dump()
-        print(dic_message)
+        logger.debug(dic_message)
+        
         dic_message["symbol"] = convert_trading_symbol(dic_message["symbol"])
-        script_id_temp = tv_symbol_to_scriptID.get(dic_message["symbol"], None)
+        script_id_temp = symbol_to_scriptID.get(dic_message["symbol"], None)
+        
         if script_id_temp not in tradingview_to_server_dict:
             tradingview_to_server_dict[script_id_temp] = queue.Queue()
         tradingview_to_server_dict[script_id_temp].put(dic_message)
-        # tradingview_to_server_dict[script_id_temp].put(dic_message)
-        
-
-
         return {"message": "Alert received successfully!"}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

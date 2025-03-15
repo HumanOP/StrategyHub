@@ -21,8 +21,8 @@ const TradeBook = ({ tradebookData }) => {
             : new Date(bValue) - new Date(aValue);
         }
         return sortConfig.direction === 'asc'
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
+          ? String(aValue).localeCompare(String(bValue))
+          : String(bValue).localeCompare(String(aValue));
       });
     }
     setSortedData(sortedArray);
@@ -35,73 +35,56 @@ const TradeBook = ({ tradebookData }) => {
     }));
   };
 
-  const isDark = theme === 'dark';
-
   return (
-    <div className={`w-full p-6 rounded-lg shadow-lg ${isDark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'}`}>
-      {/* Header Section */}
-      <div className="mb-8">
-        <h1 className="text-4xl font-extrabold mb-2">Trade Book</h1>
-        <p className={`text-lg ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>View your trading history and executed orders</p>
+    <div className={`w-full min-h-screen p-6 transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-900'}`}>
+      <div className="mb-6 text-center">
+        <h1 className="text-3xl font-bold">Trade Book</h1>
+        <p className="text-base-content/60">View your trading history and executed orders</p>
       </div>
 
-      {/* Trade Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <SummaryCard title="Total Trades" value={tradebookData.length} color="blue" isDark={isDark} />
-        <SummaryCard title="Buy Trades" value={tradebookData.filter(trade => trade.action === 'BUY').length} color="green" isDark={isDark} />
-        <SummaryCard title="Sell Trades" value={tradebookData.filter(trade => trade.action === 'SELL').length} color="red" isDark={isDark} />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8 text-center">
+        {Object.entries({
+          'Total Trades': tradebookData.length,
+          'Buy Trades': tradebookData.filter(trade => trade.action === 'BUY').length,
+          'Sell Trades': tradebookData.filter(trade => trade.action === 'SELL').length,
+        }).map(([key, value], index) => (
+          <div key={index} className={`p-4 rounded-lg shadow-lg transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800 text-gray-200' : 'bg-white text-gray-900'}`}>
+            <div className="text-lg font-medium mb-2 capitalize">{key}</div>
+            <div className="text-2xl font-semibold">{value}</div>
+          </div>
+        ))}
       </div>
 
-      {/* Trades Table */}
-      <div className={`overflow-x-auto rounded-lg shadow-lg ${isDark ? 'bg-gray-900' : 'bg-gray-50'}`}>
-        <table className="table-auto w-full text-sm">
-          <thead>
-            <tr className={isDark ? 'bg-gray-700' : 'bg-gray-200'}>
-              {['symbol', 'exchange', 'product', 'action', 'quantity', 'average_price', 'trade_value', 'orderid', 'timestamp'].map((key) => (
-                <th
-                  key={key}
-                  className="p-3 text-left cursor-pointer hover:bg-opacity-80"
-                  onClick={() => handleSort(key)}
-                >
-                  <div className="flex items-center">
-                    <span>{key.replace('_', ' ').toUpperCase()}</span>
-                    {sortConfig.key === key && (
-                      <span className="ml-1">{sortConfig.direction === 'asc' ? '▲' : '▼'}</span>
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {sortedData.map((trade, idx) => (
-              <tr key={idx} className={`border-t ${isDark ? 'border-gray-700 hover:bg-gray-750' : 'border-gray-200 hover:bg-gray-100'}`}>
-                <td className="p-3">{trade.symbol}</td>
-                <td className="p-3">{trade.exchange}</td>
-                <td className="p-3">{trade.product}</td>
-                <td className={`p-3 font-bold ${trade.action === 'BUY' ? 'text-green-500' : 'text-red-500'}`}>{trade.action}</td>
-                <td className="p-3 text-right">{trade.quantity}</td>
-                <td className="p-3 text-right">{trade.average_price}</td>
-                <td className="p-3 text-right">{trade.trade_value}</td>
-                <td className="p-3 font-mono text-sm">{trade.orderid}</td>
-                <td className="p-3 text-right">{new Date(trade.timestamp).toLocaleString()}</td>
+      <div className={`rounded-lg shadow-lg overflow-hidden transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800 text-gray-200' : 'bg-white text-gray-900'}`}>
+        <div className="overflow-x-auto">
+          <table className="table-auto w-full border-collapse">
+            <thead className={`text-left font-semibold text-sm uppercase ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-300 text-gray-700'}`}> 
+              <tr>
+                {[ 'Symbol', 'Exchange', 'Product', 'Action', 'Quantity', 'Average Price', 'Trade Value', 'Order ID', 'Timestamp' ].map((header, index) => (
+                  <th key={index} onClick={() => handleSort(header.toLowerCase().replace(/\s/g, '_'))} className="px-4 py-3 cursor-pointer hover:bg-opacity-50">
+                    {header}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sortedData.map((trade, idx) => (
+                <tr key={idx} className={`hover:bg-opacity-50 ${theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}`}>
+                  <td className="px-4 py-3 font-medium">{trade.symbol}</td>
+                  <td className="px-4 py-3">{trade.exchange}</td>
+                  <td className="px-4 py-3">{trade.product}</td>
+                  <td className={`px-4 py-3 font-bold ${trade.action === 'BUY' ? 'text-green-500' : 'text-red-500'}`}>{trade.action}</td>
+                  <td className="px-4 py-3 text-right font-mono">{trade.quantity}</td>
+                  <td className="px-4 py-3 text-right font-mono">{trade.average_price.toFixed(2)}</td>
+                  <td className="px-4 py-3 text-right font-mono">{trade.trade_value.toFixed(2)}</td>
+                  <td className="px-4 py-3 font-mono text-sm">{trade.orderid}</td>
+                  <td className="px-4 py-3 text-right">{new Date(trade.timestamp).toLocaleString()}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-    </div>
-  );
-};
-
-const SummaryCard = ({ title, value, color, isDark }) => {
-  const bgColor = isDark ? `bg-${color}-900` : `bg-${color}-100`;
-  const textColor = isDark ? `text-${color}-100` : `text-${color}-800`;
-
-  return (
-    <div className={`p-6 rounded-lg shadow ${bgColor}`}>
-      <div className={`text-lg font-semibold mb-2 ${textColor}`}>{title}</div>
-      <div className={`text-3xl font-bold ${textColor}`}>{value}</div>
     </div>
   );
 };

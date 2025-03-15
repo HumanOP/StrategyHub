@@ -6,6 +6,8 @@ import json
 from upstox.api.order_api import get_positions
 from upstox.mappings.order_data import map_order_data
 
+from logger_config import logger
+
 def get_margin_data(auth_token):
     """Fetch margin data from Upstox's API using the provided auth token."""
     api_key = os.getenv('BROKER_API_KEY')
@@ -21,12 +23,12 @@ def get_margin_data(auth_token):
     data = res.read()
     margin_data = json.loads(data.decode("utf-8"))
 
-    print(f"Funds Details: {margin_data}")
+    logger.info(f"Funds Details: {margin_data}")
 
 
     if margin_data.get('status') == 'error':
         # Log the error or return an empty dictionary to indicate failure
-        print(f"Error fetching margin data: {margin_data.get('errors')}")
+        logger.error(f"Error fetching margin data: {margin_data.get('errors')}")
         return {}
 
     try:
@@ -62,7 +64,6 @@ def get_margin_data(auth_token):
             "m2mrealized": "{:.2f}".format(total_realised),
             "utiliseddebits": "{:.2f}".format(total_used_margin),
         }
-        # print(processed_margin_data)
         return processed_margin_data
     except KeyError:
         # Return an empty dictionary in case of unexpected data structure

@@ -2,8 +2,9 @@ import requests
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+from logger_config import logger
 
+load_dotenv()
 
 def authenticate_broker(code):
     try:
@@ -11,9 +12,9 @@ def authenticate_broker(code):
         BROKER_API_SECRET = os.getenv('BROKER_API_SECRET')
         REDIRECT_URL = os.getenv('REDIRECT_URL')
         
-        print(BROKER_API_KEY)
-        print(BROKER_API_SECRET)
-        print(REDIRECT_URL)
+        logger.info(BROKER_API_KEY)
+        logger.info(BROKER_API_SECRET)
+        logger.info(REDIRECT_URL)
         
 
         url = 'https://api.upstox.com/v2/login/authorization/token'

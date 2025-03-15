@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 import datetime
 
-
+from logger_config import logger
 
 from dotenv import load_dotenv
 # from extensions import socketio  # Import SocketIO
@@ -52,16 +52,16 @@ class SymToken(Base):
     )
 
 def init_db():
-    print("Initializing Master Contract DB")
+    logger.info("Initializing Master Contract DB")
     Base.metadata.create_all(bind=engine)
 
 def delete_symtoken_table():
-    print("Deleting Symtoken Table")
+    logger.info("Deleting Symtoken Table")
     SymToken.query.delete()
     db_session.commit()
 
 def copy_from_dataframe(df):
-    print("Performing Bulk Insert")
+    logger.info("Performing Bulk Insert")
     # Convert DataFrame to a list of dictionaries
     data_dict = df.to_dict(orient='records')
 
@@ -76,11 +76,11 @@ def copy_from_dataframe(df):
         if filtered_data_dict:  # Proceed only if there's anything to insert
             db_session.bulk_insert_mappings(SymToken, filtered_data_dict)
             db_session.commit()
-            print(f"Bulk insert completed successfully with {len(filtered_data_dict)} new records.")
+            logger.info(f"Bulk insert completed successfully with {len(filtered_data_dict)} new records.")
         else:
-            print("No new records to insert.")
+            logger.info("No new records to insert.")
     except Exception as e:
-        print(f"Error during bulk insert: {e}")
+        logger.error(f"Error during bulk insert: {e}")
         db_session.rollback()
 
 
@@ -88,11 +88,11 @@ def download_and_unzip_upstox_data(url, input_path, output_path):
     """
     Downloads the compressed JSON from Upstox, unzips it, and saves it to the specified path.
     """
-    print("Downloading Upstox Master Contract")
+    logger.info("Downloading Upstox Master Contract")
     response = requests.get(url, timeout=10)  # timeout after 10 seconds
     with open(input_path, 'wb') as f:
         f.write(response.content)
-    print("Decompressing the JSON file")
+    logger.info("Decompressing the JSON file")
     with gzip.open(input_path, 'rb') as f_in:
         with open(output_path, 'wb') as f_out:
             shutil.copyfileobj(f_in, f_out)
@@ -106,32 +106,11 @@ def download_and_unzip_upstox_data(url, input_path, output_path):
             # # Update the output_path to point to the new JSON file
             # output_path = json_output_path
 
-
-# def reformat_symbol(row):
-#     symbol = row['symbol']
-#     instrument_type = row['instrumenttype']
-    
-#     if instrument_type == 'FUT':
-#         # For FUT, remove the spaces and append 'FUT' at the end
-#         parts = symbol.split(' ')
-#         if len(parts) == 5:  # Make sure the symbol has the correct format
-#             symbol = parts[0] + parts[2] + parts[3] + parts[4] + parts[1]
-#     elif instrument_type in ['CE', 'PE']:
-#         # For CE/PE, rearrange the parts and remove spaces
-#         parts = symbol.split(' ')
-#         if len(parts) == 6:  # Make sure the symbol has the correct format
-#             symbol = parts[0] + parts[3] + parts[4] + parts[5] + parts[1] + parts[2]
-#     else:
-#         symbol = symbol  # No change for other instrument types
-
-#     return symbol
-
-
 def process_upstox_json(path):
     """
     Processes the Upstox JSON file to fit the existing database schema and performs exchange name mapping.
     """
-    print("Processing Upstox Data")
+    logger.info("Processing Upstox Data")
     df = pd.read_json(path)
 
     #return df
@@ -189,17 +168,17 @@ def delete_upstox_temp_data(input_path, output_path):
             # Delete the file
             os.remove(input_path)
             os.remove(output_path)
-            print(f"The temporary file {input_path} and  {output_path} has been deleted.")
+            logger.info(f"The temporary file {input_path} and  {output_path} has been deleted.")
         else:
-            print(f"The temporary file {input_path} and  {output_path} does not exist.")
+            logger.info(f"The temporary file {input_path} and  {output_path} does not exist.")
     except Exception as e:
-        print(f"An error occurred while deleting the file: {e}")
+        logger.error(f"An error occurred while deleting the file: {e}")
     
 
 
 # @router.post("/master_contract_download")
 def master_contract_download():
-    print("Downloading Master Contract")
+    logger.info("Downloading Master Contract")
     url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz'
     # url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.csv.gz'
     input_path = 'tmp/temp_upstox.json.gz'
@@ -219,7 +198,7 @@ def master_contract_download():
 
     
     except Exception as e:
-        print(str(e))
+        logger.info(str(e))
         raise HTTPException(status_code=500, detail=str(e))
 
 
@@ -233,15 +212,11 @@ def get_brsymbol(underlying_name: str, strike_price: int, option_type: str, expi
         SymToken.strike == strike_price,
         SymToken.expiry == pd.to_datetime(expiry).strftime('%d-%b-%y').upper(),
         SymToken.instrumenttype == option_type).first()
-    print("result : ", result)
+    logger.info("result : ", result)
     if result:
         return result.brsymbol
     else:
         return None
-    # if result:
-    #     return {"brsymbol": result.brsymbol}
-    # else:
-    #     return {"message": "No matching brsymbol found"}
 
 
 # @router.get("/lolbhai")
@@ -267,32 +242,3 @@ def get_token_by_symbol_and_exchange(symbol: str, exchange: str):
         return {"token": result.token}
     else:
         return {"message": "No matching token found"}
-
-
-# @router.get("/first_row")
-# def get_first_row():
-#         # Query the first row of the SymToken table
-#     result = db_session.query(SymToken).first()
-#     if result:
-#         return result.__dict__
-#     else:
-#         raise HTTPException(status_code=404, detail="No data found")
-    
-    
-# @router.get("/first_100_rows")
-# def get_first_100_rows():
-#     # Query the first 100 rows of the SymToken table
-#     results = db_session.query(SymToken).limit(100).all()
-#     if results:
-#         return [result.__dict__ for result in results]
-#     else:
-#         raise HTTPException(status_code=404, detail="No data found")
-    
-# @router.get("/get_row_by_token")
-# def get_row_by_token(token: str):
-#     # Query the SymToken table for the given token
-#     result = db_session.query(SymToken).filter(SymToken.token == token).first()
-#     if result:
-#         return result.__dict__
-#     else:
-#         raise HTTPException(status_code=404, detail="No data found for the given token")

@@ -6,7 +6,7 @@ from upstox.database.token_db import get_token
 from upstox.database.token_db import get_br_symbol , get_oa_symbol, get_symbol
 from upstox.mappings.transform_data import transform_data , map_product_type, reverse_map_product_type, transform_modify_order_data
 
-
+from logger_config import logger
 
 def get_api_response(endpoint, auth, method="GET", payload=''):
 
@@ -55,17 +55,13 @@ def place_order_api(data,auth):
     AUTH_TOKEN = auth
     BROKER_API_KEY = os.getenv('BROKER_API_KEY')
     data['apikey'] = BROKER_API_KEY
-    # print("data", data)
-    
-    
-    print(data['symbol'])
-    print(data['exchange'])
     # data['symbol'] = "NIFTY2512324000PE"
     # data['exchange'] = "NSE_FO"
     
     token = get_token(data['symbol'], data['exchange'])
-    print("token",token)
     # token = "NSE_FO|39533"
+    
+    logger.debug(f"Token : {token}, Symbol : {data['symbol']}, Exchange : {data['exchange']}")
     newdata = transform_data(data, token)  
     headers = {
         'Authorization': f'Bearer {AUTH_TOKEN}',
@@ -102,7 +98,7 @@ def place_order_api(data,auth):
 def place_smartorder_api(data,auth):
 
     AUTH_TOKEN = auth
-    #If no API call is made in this function then res will return None
+    # If no API call is made in this function then res will return None
     res = None
 
     # Extract necessary info from data
@@ -117,8 +113,7 @@ def place_smartorder_api(data,auth):
     current_position = int(get_open_position(symbol, exchange, map_product_type(product),AUTH_TOKEN))
 
 
-    print(f"position_size : {position_size}") 
-    print(f"Open Position : {current_position}") 
+    logger.info(f"Position_size : {position_size}, Open Position : {current_position}") 
     
     # Determine action based on position_size and current_position
     action = None
@@ -223,12 +218,12 @@ def close_all_positions(current_api_key,auth):
                 "quantity": str(quantity)
             }
 
-            print(place_order_payload)
+            logger.info(place_order_payload)
 
             # Place the order to close the position
             _, api_response, _ =   place_order_api(place_order_payload,AUTH_TOKEN)
 
-            print(api_response)
+            logger.info(api_response)
             
             # Note: Ensure place_order_api handles any errors and logs accordingly
 
@@ -284,7 +279,7 @@ def modify_order(data,auth):
     }
     payload = json.dumps(transformed_order_data)
 
-    print(payload)
+    logger.info(payload)
 
     conn = http.client.HTTPSConnection("api.upstox.com")
     conn.request("PUT", "/v2/order/modify", payload, headers)
@@ -308,7 +303,7 @@ def cancel_all_orders_api(data,auth):
     # Filter orders that are in 'open' or 'trigger_pending' state
     orders_to_cancel = [order for order in order_book_response.get('data', [])
                         if order['status'] in ['open', 'trigger pending']]
-    print(orders_to_cancel)
+    logger.info(orders_to_cancel)
     canceled_orders = []
     failed_cancellations = []
 

@@ -1,45 +1,37 @@
 import logging
-import logging.handlers
-import multiprocessing
+import os
 
-LOG_FILE = "backend.log"
+# Ensure logs directory exists
+LOG_DIR = "logs"
+os.makedirs(LOG_DIR, exist_ok=True)
 
-class CustomAdapter(logging.LoggerAdapter):
-    """Logger Adapter to inject a custom 'tag' field."""
-    def process(self, msg, kwargs):
-        if 'extra' not in kwargs:
-            kwargs['extra'] = {}
-        kwargs['extra']['tag'] = self.extra.get('tag', 'General')  # Default tag
-        return msg, kwargs
-
-def configure_logger():
-    logger = logging.getLogger("backend_logger")
+def setup_logger(name, filename):
+    """Setup a logger that logs to both a file and the console, avoiding extra empty log files."""
+    logger = logging.getLogger(name)
     logger.setLevel(logging.DEBUG)
 
-    log_queue = multiprocessing.Queue()
-    queue_handler = logging.handlers.QueueHandler(log_queue)
-    logger.addHandler(queue_handler)
+    # Prevent creating an empty log file unless logging actually happens
+    log_file = os.path.join(LOG_DIR, filename)
 
-    # Normal file handler (fallback for single-threaded parts)
-    file_handler = logging.FileHandler(LOG_FILE)
-    file_format = logging.Formatter('%(asctime)s - %(levelname)s - [%(tag)s] - %(message)s')
-    file_handler.setFormatter(file_format)
-    logger.addHandler(file_handler)
+    # Ensure handlers are not added multiple times
+    if not logger.hasHandlers():
+        file_handler = logging.FileHandler(log_file, delay=True)  # 🔥 `delay=True` prevents empty file creation
+        file_format = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+        file_handler.setFormatter(file_format)
 
-    listener = logging.handlers.QueueListener(log_queue, file_handler)
-    listener.start()
+        console_handler = logging.StreamHandler()
+        console_format = logging.Formatter('[%(asctime)s] - %(levelname)s - %(message)s')
+        console_handler.setFormatter(console_format)
 
-    # Wrap the logger with CustomAdapter
-    adapter = CustomAdapter(logger, {'tag': 'Backend'})  # Default tag = "Backend"
-    broker_logger = CustomAdapter(logger, {'tag': 'BrokerAPI'})
-    tradingview_logger = CustomAdapter(logger, {'tag': 'TradingView'})
+        logger.addHandler(file_handler)
+        logger.addHandler(console_handler)
 
-    return adapter, broker_logger, tradingview_logger, listener
+    return logger
 
-logger, br_logger, tv_logger, listener = configure_logger()
+# Web application logger (backend.log)
+logger = setup_logger("backend", "backend.log")
 
-
-
-# from logger_config import logger
-# logger.info("Log from worker process")
-# listener.stop()
+def get_process_logger():
+    """Returns a logger for the current process using its PID, avoiding unnecessary empty log files."""
+    pid = os.getpid()
+    return setup_logger(f"process_{pid}", f"{pid}.log")

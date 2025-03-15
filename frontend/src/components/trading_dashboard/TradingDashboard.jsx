@@ -86,7 +86,7 @@ const TradingDashboard = ({ marginData }) => {
                       setSelectedForm("script1");
                       setShowFormOptions(false);
                     }}
-                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-blue-500 hover:text-white transition"
+                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-purple-500 hover:text-white transition"
                   >
                     Script 1
                   </button>
@@ -95,7 +95,7 @@ const TradingDashboard = ({ marginData }) => {
                       setSelectedForm("script2");
                       setShowFormOptions(false);
                     }}
-                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-green-500 hover:text-white transition"
+                    className="block w-full text-left px-4 py-2 rounded-md hover:bg-purple-500 hover:text-white transition"
                   >
                     Script 2
                   </button>
@@ -106,7 +106,7 @@ const TradingDashboard = ({ marginData }) => {
                     }}
                     className="block w-full text-left px-4 py-2 rounded-md hover:bg-purple-500 hover:text-white transition"
                   >
-                    Script 3
+                    TV Script
                   </button>
                 </div>
               )}

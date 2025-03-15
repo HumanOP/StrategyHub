@@ -6,12 +6,8 @@ const OrderBook = ({ orderStats, orderData }) => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: "asc" });
 
   const sortData = (key) => {
-    let direction = "asc";
-    if (sortConfig.key === key && sortConfig.direction === "asc") {
-      direction = "desc";
-    }
+    let direction = sortConfig.key === key && sortConfig.direction === "asc" ? "desc" : "asc";
     setSortConfig({ key, direction });
-
     return [...orderData].sort((a, b) => {
       const aValue = a[key];
       const bValue = b[key];
@@ -25,43 +21,26 @@ const OrderBook = ({ orderStats, orderData }) => {
 
   const sortedOrders = sortConfig.key ? sortData(sortConfig.key) : orderData;
 
-  const badgeClasses = {
-    NSE: "badge-accent", BSE: "badge-neutral", NFO: "badge-secondary", MCX: "badge-primary",
-    MARKET: "badge-primary", LIMIT: "badge-info", SL: "badge-warning", "SL-M": "badge-warning",
-    CNC: "badge-secondary", MIS: "badge-accent", NRML: "badge-neutral",
-    complete: "badge-success", rejected: "badge-error", cancelled: "badge-error",
-    open: "badge-warning", pending: "badge-warning", "trigger pending": "badge-info"
-  };
-
   return (
-    <div className={`w-full p-6 transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-900'}`}>
+    <div className={`w-full min-h-screen p-6 transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-900'}`}>
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Order Book</h1>
         <p className="text-base-content/60">Track and manage your trading orders</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
-        {[
-          { title: "Buy Orders", value: orderStats.total_buy_orders, color: "text-success", desc: "Long Positions" },
-          { title: "Sell Orders", value: orderStats.total_sell_orders, color: "text-error", desc: "Short Positions" },
-          { title: "Completed Orders", value: orderStats.total_completed_orders, color: "text-success", desc: "Executed" },
-          { title: "Open Orders", value: orderStats.total_open_orders, color: "text-warning", desc: "Pending" },
-          { title: "Rejected Orders", value: orderStats.total_rejected_orders, color: "text-error", desc: "Failed" },
-        ].map((stat, index) => (
+        {Object.entries(orderStats).map(([key, value], index) => (
           <div key={index} className={`p-4 rounded-lg shadow-lg transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
-            <div className="text-lg font-medium mb-2">{stat.title}</div>
-            <div className={`text-2xl font-semibold ${stat.color}`}>{stat.value}</div>
-            <div className="stat-desc mt-2">
-              <div className={`badge ${badgeClasses[stat.title] || 'badge-ghost'}`}>{stat.desc}</div>
-            </div>
+            <div className="text-lg font-medium mb-2 capitalize">{key.replace(/_/g, " ")}</div>
+            <div className="text-2xl font-semibold">{value}</div>
           </div>
         ))}
       </div>
 
-      <div className={`rounded-lg shadow-lg overflow-hidden transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800' : 'bg-white'}`}>
+      <div className={`rounded-lg shadow-lg overflow-hidden transition-colors duration-300 ${theme === 'dark' ? 'bg-gray-800 text-gray-200' : 'bg-white text-gray-900'}`}>
         <div className="overflow-x-auto">
           <table className="table-auto w-full border-collapse">
-            <thead className={`text-left font-semibold text-sm uppercase ${theme === 'dark' ? 'bg-gray-700 text-gray-200' : 'bg-gray-300 text-gray-700'}`}> 
+            <thead className={`text-left font-semibold text-sm uppercase ${theme === 'dark' ? 'bg-gray-700 text-gray-300' : 'bg-gray-300 text-gray-700'}`}>
               <tr>
                 {["Trading Symbol", "Exchange", "Transaction Type", "Quantity", "Price", "Trigger Price", "Order Type", "Product Type", "Order ID", "Status", "Time"].map((label, index) => (
                   <th key={index} className="px-4 py-3 cursor-pointer hover:bg-opacity-50" onClick={() => sortData(label.toLowerCase().replace(/\s/g, "_"))}>
@@ -73,17 +52,9 @@ const OrderBook = ({ orderStats, orderData }) => {
             <tbody>
               {sortedOrders.map((order, index) => (
                 <tr key={index} className={`hover:bg-opacity-50 ${theme === 'dark' ? 'hover:bg-gray-700' : 'hover:bg-gray-200'}`}>
-                  <td className="px-4 py-3 font-medium">{order.symbol}</td>
-                  <td className="px-4 py-3"><span className={`badge ${badgeClasses[order.exchange] || "badge-ghost"}`}>{order.exchange}</span></td>
-                  <td className="px-4 py-3"><span className={`badge ${order.action === "BUY" ? "badge-success" : "badge-error"}`}>{order.action}</span></td>
-                  <td className="px-4 py-3 text-right">{order.quantity}</td>
-                  <td className="px-4 py-3 text-right">{order.price}</td>
-                  <td className="px-4 py-3 text-right">{order.trigger_price}</td>
-                  <td className="px-4 py-3"><span className={`badge ${badgeClasses[order.pricetype] || "badge-ghost"}`}>{order.pricetype}</span></td>
-                  <td className="px-4 py-3"><span className={`badge ${badgeClasses[order.product] || "badge-ghost"}`}>{order.product}</span></td>
-                  <td className="px-4 py-3 font-mono text-sm">{order.orderid}</td>
-                  <td className="px-4 py-3"><span className={`badge ${badgeClasses[order.order_status.toLowerCase()] || "badge-ghost"}`}>{order.order_status}</span></td>
-                  <td className="px-4 py-3 text-sm">{order.timestamp}</td>
+                  {Object.values(order).map((value, i) => (
+                    <td key={i} className="px-4 py-3 text-sm">{value}</td>
+                  ))}
                 </tr>
               ))}
             </tbody>

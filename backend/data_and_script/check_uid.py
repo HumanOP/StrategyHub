@@ -3,6 +3,7 @@ import ssl
 import upstox_client
 import websockets
 from google.protobuf.json_format import MessageToDict
+from collections import deque
 
 import data_and_script.marketData_pb2 as pb
 
@@ -11,12 +12,11 @@ from fastapi.responses import JSONResponse
 from fastapi.responses import StreamingResponse
 import threading
 
+from logger_config import logger
+
 router = APIRouter()
 
-
-
 websocket = None
-
 
 def get_market_data_feed_authorize(api_version, configuration):
     """Get authorization for market data feed."""
@@ -25,24 +25,19 @@ def get_market_data_feed_authorize(api_version, configuration):
     api_response = api_instance.get_market_data_feed_authorize(api_version)
     return api_response
 
-
 def decode_protobuf(buffer):
     """Decode protobuf message."""
     feed_response = pb.FeedResponse()
     feed_response.ParseFromString(buffer)
     return feed_response
 
-from collections import deque
-
-
 def store_feed(packet, dic):
     """Process and store live feed data."""
 
-    print(packet)
+    logger.debug(packet)
     if packet.get("type") != "live_feed":
         return
-    print("storefeed")
-
+    logger.debug("Store feed")
     feeds = packet.get("feeds", {})
 
     # async with data_lock:
@@ -58,8 +53,8 @@ def store_feed(packet, dic):
             else:
                 raise ValueError(f"Key {key} not found in ltpc, this is an edge case, make function more robust")
         
-        print(instrument_data)
-    print("storefeed",dic)
+        logger.debug(instrument_data)
+    logger.debug("storefeed",dic)
 
 
 # async def fetch_market_data(uri, dic):
@@ -136,19 +131,17 @@ async def keep_alive():
         try:
             if websocket:
                 await websocket.ping()
-                print("Ping sent to keep the connection alive.")
             await asyncio.sleep(0.1)  # Adjust interval as per server requirements
         except websockets.exceptions.ConnectionClosed:
-            print("Ping failed: Connection is closed.")
+            logger.error("Ping failed: Connection is closed.")
             break
         except Exception as e:
-            print(f"Unexpected error in keep_alive: {e}")
+            logger.error(f"Unexpected error in keep_alive: {e}")
 
 
 async def reconnect_and_restart(dic, auth, instrumentkeys):
     global websocket
     await init_market_data(auth)  # Reinitialize the WebSocket
-    # inst = ['NSE_FO|71355']
     await subscribe_market_data(instrumentkeys)  # Resubscribe to the market data feed
     await fetch_market_data(dic, auth , instrumentkeys)  # Restart data fetching
 
@@ -174,13 +167,13 @@ async def fetch_market_data(dic, auth, instrumentkeys):
             # for i in range(1000): 
                 # print(1)
                 message = await websocket.recv()
-                print(message)
+                logger.debug(message)
                 decoded_data = decode_protobuf(message)
 
                 # Convert the decoded data to a dictionary
                 data_dict = MessageToDict(decoded_data)
                 
-                print(data_dict)
+                logger.debug(data_dict)
                 # Print the dictionary representation
                 # print(json.dumps(data_dict))
                 
@@ -243,8 +236,7 @@ async def market_data_feed_subscriber(instrument_keys):
 
 @router.get("/market-data-feed-starter")
 async def market_data_feed_starter(dic, auth ,instrumentkeys):
-    # dic = {}
-    print(type(dic))
+    logger.debug(type(dic))
     await asyncio.gather(
         fetch_market_data(dic, auth, instrumentkeys),
         keep_alive()

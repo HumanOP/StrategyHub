@@ -1,5 +1,5 @@
 # Ignore environment files
-backend/.env
+# backend/.env
 
 # Ignore virtual environment
 backend/venv/

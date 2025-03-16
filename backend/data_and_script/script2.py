@@ -5,7 +5,8 @@ import requests
 import threading
 from upstox.api.order_api import place_order_api
 
-from logger_config import logger
+from logger_config import get_process_logger
+logger = get_process_logger()
 
 # ==============================
 # USER INPUT PARAMETERS

@@ -212,7 +212,7 @@ def get_brsymbol(underlying_name: str, strike_price: int, option_type: str, expi
         SymToken.strike == strike_price,
         SymToken.expiry == pd.to_datetime(expiry).strftime('%d-%b-%y').upper(),
         SymToken.instrumenttype == option_type).first()
-    logger.info("result : ", result)
+    logger.info(f"result : {result}")
     if result:
         return result.brsymbol
     else:

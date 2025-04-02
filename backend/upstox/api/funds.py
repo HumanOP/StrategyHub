@@ -5,10 +5,12 @@ import http.client
 import json
 from upstox.api.order_api import get_positions
 from upstox.mappings.order_data import map_order_data
-
+import time
 from logger_config import logger
 
 def get_margin_data(auth_token):
+    start = time.time()
+    logger.info(f"Testin {start}")
     """Fetch margin data from Upstox's API using the provided auth token."""
     api_key = os.getenv('BROKER_API_KEY')
     conn = http.client.HTTPSConnection("api.upstox.com")
@@ -30,6 +32,9 @@ def get_margin_data(auth_token):
         # Log the error or return an empty dictionary to indicate failure
         logger.error(f"Error fetching margin data: {margin_data.get('errors')}")
         return {}
+    
+    start2 = time.time()
+    logger.info(f"Testing 2 {(start2 - start)}")
 
     try:
         # Calculate the sum of available_margin and used_margin
@@ -64,7 +69,10 @@ def get_margin_data(auth_token):
             "m2mrealized": "{:.2f}".format(total_realised),
             "utiliseddebits": "{:.2f}".format(total_used_margin),
         }
+        start3 = time.time()
+        logger.info(f"Testing 3 {(start3 - start)}")
         return processed_margin_data
+
     except KeyError:
         # Return an empty dictionary in case of unexpected data structure
         return {}

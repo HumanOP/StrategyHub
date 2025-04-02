@@ -5,9 +5,11 @@ import requests
 import threading
 from upstox.api.order_api import place_order_api
 import traceback
+import os
 
 from logger_config import get_process_logger
 logger = get_process_logger()
+SCRIPT_ID = str(os.getpid())
 
 # ==============================
 # USER INPUT PARAMETERS
@@ -24,7 +26,7 @@ alert = None
 # ==============================
 # SEND SSE UPDATE
 # ==============================
-def send_sse_update(update_type, message, script_id, data=None):
+def send_sse_update(update_type, message, SCRIPT_ID, data=None):
     """
     Send an SSE update to the specified endpoint.
     :param update_type: Type of update
@@ -35,34 +37,38 @@ def send_sse_update(update_type, message, script_id, data=None):
     :param message: A descriptive message for the update.
     :param data: Additional data to include in the payload.
     """
-    # logger.debug("sending SSEUpdate",script_id)
     sse_payload = {
-        "script_id": script_id,
+        "script_id": SCRIPT_ID,
         "type": str(update_type),
         "message": message,
         "timestamp": datetime.datetime.now().isoformat(),
         "data": data or {}
     }
-    # logger.debug(f"Sending SSE update: {sse_payload}")
     try:
-        response = requests.post(SSE_ENDPOINT, json=sse_payload)
+        response = requests.post(SSE_ENDPOINT, json=sse_payload, timeout=2)
         if response.status_code != 200:
             logger.error(f"Failed to send SSE update: {response.status_code} - {response.text}")
+    except requests.exceptions.ConnectionError:
+        logger.warning("SSE send skipped: server already shut down.")
+        # Raise or return a flag so the strategy loop can exit
+        raise SystemExit("Server is down. Exiting script.")
+    except requests.exceptions.Timeout:
+        logger.warning("SSE send timed out. Possibly during shutdown.")
+        raise SystemExit("Server timeout. Exiting script.")
     except Exception as e:
-        logger.error(f"Error while sending SSE update: {str(e)}")
+        logger.error(f"Unexpected error while sending SSE update: {str(e)}")
 
 
 
-def receive_user_sse(script_id):
-    # def receive_user_sse(script_id):
+def receive_user_sse(SCRIPT_ID):
     """
     Continuously listens for user commands via SSE and sets global flags accordingly.
     Handles both JSON and plain string data from the server.
     """
     global terminate_script, square_off_all
     try:
-        url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={script_id}"
-        logger.info(url_with_params)
+        url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={SCRIPT_ID}"
+        logger.info(f"{url_with_params}")
         with requests.get(url_with_params, stream=True) as response:
             if response.status_code != 200:
                 logger.error(f"Failed to connect to SSE endpoint: {response.status_code}")
@@ -74,12 +80,9 @@ def receive_user_sse(script_id):
                     try:
                         data_str = line.decode('utf-8').strip()
                         if data_str.startswith("data:"):
-                            # data_str = data_str[5:].strip() 
                             data_str = data_str[len("data:"):].strip()
                         command = data_str
-                        logger.debug(command)
-                        # command = data_str[8:]
-                        # {'data': {'command': 'terminate'}, 'type': '001'}
+                        logger.debug(f"{command}")
                         try:
                             
                             if command == 'terminate':
@@ -103,11 +106,11 @@ def receive_user_sse(script_id):
     except Exception as e:
         logger.error(f"Error in receive_user_sse: {e}")
         
-def receive_tradingview_sse(script_id):
+def receive_tradingview_sse(SCRIPT_ID):
     global alert
     try:
         # Connect to the FastAPI SSE endpoint
-        url_with_params = f"http://localhost:8000/get_sse_from_trading_view_to_script?script_id={script_id}"
+        url_with_params = f"http://localhost:8000/get_sse_from_trading_view_to_script?script_id={SCRIPT_ID}"
         
         with requests.get(url_with_params, stream=True) as response:
             if response.status_code != 200:
@@ -118,6 +121,7 @@ def receive_tradingview_sse(script_id):
             
             for line in response.iter_lines():
                  if line:
+                    logger.info(f"Received tradingview SSE line: {line}")
                     decoded_line = line.decode("utf-8")
                     
                     # Check if line starts with 'data: ' (SSE format)
@@ -125,12 +129,12 @@ def receive_tradingview_sse(script_id):
                         json_data = decoded_line[6:]  # Remove "data: " prefix
                         try:
                             parsed_data = json.loads(json_data)  # Parse JSON
-                            logger.info("Received JSON:", parsed_data)
+                            logger.info(f"Received JSON:{parsed_data}")
                             alert = parsed_data["message"]     
-                            logger.info("Alert is ", alert)
+                            logger.info(f"Alert is {alert}")
 
                         except json.JSONDecodeError:
-                            logger.error("Error decoding JSON:", json_data)
+                            logger.error(f"Error decoding JSON: {json_data}")
                 
     except Exception as e:
         logger.error(f"Error in receive trading view: {e}")
@@ -151,7 +155,7 @@ def square_off_trade(trade, auth_token):
         "pricetype": trade['pricetype'],
         "product": trade['product']
     }
-    logger.info("Square off order payload: ", order_payload)
+    logger.info(f"Square off order payload: {order_payload}")
     _, response, _ = place_order_api(order_payload, auth_token)
     if response['status'] == 'success':
         logger.info(f"Trade squared off successfully. Order ID: {trade['order_id']}")
@@ -161,7 +165,7 @@ def square_off_trade(trade, auth_token):
 # ==============================
 # STRATEGY LOGIC
 # ==============================
-def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_for_trail, trail_take_profit_by, trail_stoploss_by, sqoff_end_time, triger_interval, max_pyramiding, auth_token, script_id, dataDict, symbol):
+def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, increment_for_trail, trail_take_profit_by, trail_stoploss_by, sqoff_end_time, triger_interval, max_pyramiding, auth_token, dataDict, symbol):
     global terminate_script, square_off_all, alert
     last_trigger_time = time.time()
     latest_price = None
@@ -177,7 +181,7 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                 open_trades.clear()
                 square_off_all = False
                 logger.info("All positions squared off since terminating script.")
-                send_sse_update( 3, "All positions squared off by user and script terminated by user.", script_id)
+                send_sse_update( 3, "All positions squared off by user and script terminated by user.", SCRIPT_ID)
                 logger.info("Script terminated by user.")
                 break
 
@@ -187,7 +191,7 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 square_off_all = False
-                send_sse_update( 2, "All positions squared off by user.", script_id)
+                send_sse_update( 2, "All positions squared off by user.", SCRIPT_ID)
                 logger.info("All positions squared off by user.")
 
             current_time = datetime.datetime.now().time()
@@ -196,25 +200,25 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                     square_off_trade(trade, auth_token)
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
-                send_sse_update( 3, "Script terminated at square-off time.",script_id, {"open_trades": len(open_trades)})
+                send_sse_update( 3, "Script terminated at square-off time.",SCRIPT_ID, {"open_trades": len(open_trades)})
                 logger.info("Square-off time reached. All open trades squared off.")
                 break
         
             recent_prices = dataDict.get(instrument)
-            logger.debug(recent_prices)
-            logger.debug(instrument)
+            logger.debug(f"{recent_prices}")
+            logger.debug(f"{instrument}")
             if not recent_prices:
                 time.sleep(1)
-                send_sse_update( 0, "No incoming data.",script_id)
-                logger.error("No incoming data in script: ", script_id)
+                send_sse_update( 0, "No incoming data.",SCRIPT_ID)
+                logger.error(f"No incoming data in script: {SCRIPT_ID}")
                 continue
 
             recent_prices = list(recent_prices.get("ltp"))
 
             if len(recent_prices) < 5:
                 time.sleep(1)
-                send_sse_update( 0, "Not enough data.",script_id)
-                logger.error("Not enough data so waiting for more data in script: ", script_id)
+                send_sse_update( 0, "Not enough data.",SCRIPT_ID)
+                logger.error(f"Not enough data so waiting for more data in script: {SCRIPT_ID}")
                 continue
             latest_price = recent_prices[-1]
             recent_prices = recent_prices[-5:]
@@ -231,20 +235,20 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
                         "symbol": alert["symbol"],
                         "action": alert['action'],
                         "exchange": alert['exchange'],
-                        "quantity": alert['quantity'],
+                        "quantity": quantity,
                         "pricetype": pricetype,
                         "product": product
                     }
                     
                     _, response, order_id = place_order_api(order_payload, auth_token)
-                    logger.info(response['status']) 
-                    logger.debug(response)
+                    logger.info(f"{response['status']}") 
+                    logger.debug(f"{response}")
                     if response['status'] == 'success':
                         open_trades.append({
                             "symbol": alert["symbol"],
                             "action": alert['action'],
                             "exchange": alert['exchange'],
-                            "quantity": alert['quantity'],
+                            "quantity": quantity,
                             "pricetype": pricetype,
                             "product": product,
                             "order_id": order_id,
@@ -297,7 +301,7 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
             tp = sum([trade['tp']*trade['quantity'] for trade in open_trades])/open_qty if open_qty else None
             unrealised_pnl = sum([(latest_price - trade['entry_price'])*trade['quantity'] for trade in open_trades]) if open_qty else 0
             pnl = realised_pnl + unrealised_pnl
-            send_sse_update( 1, "Regular script status update.",script_id, {
+            send_sse_update( 1, "Regular script status update.",SCRIPT_ID, {
                 "latest_price": latest_price,
                 "open_trades": open_qty,
                 "PnL": pnl,
@@ -309,19 +313,21 @@ def run_strategy_session(instrument, exchange, sl_points, tp_points, increment_f
             
     except Exception as e:
         full_traceback = traceback.format_exc()
-        logger.error(full_traceback)
+        logger.error(f"{full_traceback}")
         
-        send_sse_update( 4, "An error occurred in the script.", script_id, {"error": str(e)})
+        send_sse_update( 4, "An error occurred in the script.", SCRIPT_ID, {"error": str(e)})
         logger.error(f"Error in strategy execution: {str(e)}")
         
 
-def tv_script_starter(instrument, scriptArg, authtoken, dataDict, script_id, symbol):
+def tv_script_starter(instrument, scriptArg, authtoken, dataDict, symbol):
+    logger.info(f"{SCRIPT_ID} script initiating...")
     time.sleep(5) 
 
     INSTRUMENT = instrument         # "<INSTRUMENT_KEY>" Replace with the desired instrument
     SYMBOL = symbol                 # "<SYMBOL>" Replace with the desired instrument
     AUTH_TOKEN = authtoken          # "<AUTH_TOKEN>" Replace with the desired authentication token
     EXCHANGE = scriptArg.exchange   # "<EXCHANGE>" Replace with the desired exchange (e.g., NSE/BSE)  
+    QUANTITY = scriptArg.quantity   # quantity (75 for nifty)
     SL_POINTS = scriptArg.sl        # 0.50 Stop Loss points
     TP_POINTS = scriptArg.tp        # 1.0 Target Profit points
     INCREMENT_FOR_TRAIL = scriptArg.incrementInProfitForTrail   # 0.25 | None Increment in profit for trailing SL
@@ -333,10 +339,12 @@ def tv_script_starter(instrument, scriptArg, authtoken, dataDict, script_id, sym
 
     # TrailStopLossBy and TrailTakeProfitBy should be less than IncrementInProfitForTrail or else after a time trailingSL or trailingTP will become greater than trading price
     # TrailStopLossBy, TrailTakeProfitBy and IncrementInProfitForTrail >= 0
-    user_sse_thread = threading.Thread(target=receive_user_sse, args=(str(script_id),), daemon=True)
+    user_sse_thread = threading.Thread(target=receive_user_sse, args=(str(SCRIPT_ID),), daemon=True)
     user_sse_thread.start()
+    logger.info(f"{SCRIPT_ID} script's user sse thread started")
     
-    tradingview_sse_thread = threading.Thread(target=receive_tradingview_sse, args=(str(script_id),), daemon=True)
+    tradingview_sse_thread = threading.Thread(target=receive_tradingview_sse, args=(str(SCRIPT_ID),), daemon=True)
     tradingview_sse_thread.start()
+    logger.info(f"{SCRIPT_ID} script's tradingview sse thread started")
 
-    run_strategy_session(INSTRUMENT, EXCHANGE, SL_POINTS, TP_POINTS, INCREMENT_FOR_TRAIL, TRAIL_TAKE_PROFIT_BY, TRAIL_STOPLOSS_BY, SQOFF_END_TIME, TRIGGER_INTERVAL, MAX_PYRAMIDING, AUTH_TOKEN, script_id, dataDict, SYMBOL)
+    run_strategy_session(INSTRUMENT, EXCHANGE, QUANTITY, SL_POINTS, TP_POINTS, INCREMENT_FOR_TRAIL, TRAIL_TAKE_PROFIT_BY, TRAIL_STOPLOSS_BY, SQOFF_END_TIME, TRIGGER_INTERVAL, MAX_PYRAMIDING, AUTH_TOKEN, dataDict, SYMBOL)

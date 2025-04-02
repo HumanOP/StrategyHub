@@ -25,17 +25,27 @@ import hashlib
 
 from logger_config import logger
 
+
+import os
+import ssl
+import certifi
+
+os.environ["SSL_CERT_FILE"] = certifi.where()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Starting the server...")
+    logger.info("Starting the Server")
     init_db()
-    threading.Thread(target=master_contract_download).start()
+    threading.Thread(target=master_contract_download, daemon=True).start()
     init_manager()
-    
+    logger.info("Startup complete, Application is live")
+
     yield
 
+    logger.info("Preparing for Shutdown")
     shutdown_manager_and_scripts()
-    logger.info("... shutting down the server.")
+    logger.info("Shutting down the server.")
 
 
 app = FastAPI(debug=True, lifespan=lifespan)
@@ -137,5 +147,14 @@ app.include_router(run_script.router)
 app.include_router(check_uid.router)
 
 
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+# if __name__ == "__main__":
+#     import asyncio
+
+#     config = uvicorn.Config(app, host="0.0.0.0", port=8000, lifespan="on")
+#     server = uvicorn.Server(config)
+
+#     try:
+#         asyncio.run(server.serve())
+#     except (KeyboardInterrupt, asyncio.CancelledError):
+#         logger.debug("Backend closed via Ctrl+C")
+#         pass

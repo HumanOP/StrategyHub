@@ -13,6 +13,7 @@ import re
 import pandas as pd
 import time
 import json
+import functools
 
 
 from data_and_script.script_data_starter import subscribe_market_and_add_script
@@ -116,12 +117,34 @@ def init_manager():
 def shutdown_manager_and_scripts():
     global manager
     global scriptDict
+    global frontend_to_server_dict, tradingview_to_server_dict, symbol_to_scriptID
 
-    for _, script in scriptDict.items():
-        script.terminate()
+    for q_dict in [frontend_to_server_dict, tradingview_to_server_dict]:
+        for q in q_dict.values():
+            q.put(None)  # Sentinel to signal shutdown to the generator
 
+    # Terminate each script process
+    for script_id, script in scriptDict.items():
+        try:
+            script.terminate()
+            script.join(timeout=3)  # Wait up to 3 seconds for graceful exit
+            if script.is_alive():
+                logger.warning(f"{script_id} is still alive after join.")
+            else:
+                logger.info(f"{script_id} terminated.")
+        except Exception as e:
+            logger.warning(f"Failed to terminate {script_id}: {e}")
+
+    # Clear dictionaries
+    scriptDict.clear()
+    frontend_to_server_dict.clear()
+    tradingview_to_server_dict.clear()
+    symbol_to_scriptID.clear()
+
+    # Shutdown the multiprocessing manager
     manager.shutdown()
-    logger.info("Manager and scripts terminated successfully.")
+    logger.info("Manager and all script-related queues cleared successfully.")
+
 
 
 class ScriptData(BaseModel):
@@ -162,18 +185,14 @@ async def submit_form(data: ScriptData):
     global symbol_to_scriptID
     auth_token = data.authToken
 
-    logger.info("Form Data Received: ", data)
+    logger.info(f"Form Data Received: {data}")
 
     scriptID, symbol  = await subscribe_market_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)
     symbol_to_scriptID[symbol] = scriptID
     
     data.authToken = None
     data.scriptID = scriptID
-    # data.instrumentKey = intrumentkey
-    form_data_store.append(data)
-    # print(data)
-    # threading.Thread(target=temp_func, args=(auth_token, data, manDict)).start()
-    # subscribe_and_add_script(auth_token, data, manDict, scriptDict, frontend_to_server_dict)    
+    form_data_store.append(data) 
     return {"message": "Form submitted successfully!", "data": data}
 
 @router.get("/get_option_forms")
@@ -184,6 +203,7 @@ async def event_from_script():
     while True:
         event = await script_to_server_queue.get()
         yield f"{{data: {event}\n\n}}"
+        logger.debug(f"Script event sending to frontend: {event}")
 
 @router.get("/send_sse_to_frontend_from_server")
 async def send_sse_to_frontend_from_server():
@@ -300,36 +320,43 @@ async def event_from_frontend(script_id):
         # yield f"{{data: {event}\n\n}}"
         event = await anyio.to_thread.run_sync(get_event_from_queue_non_blocking, script_id)
         if event is not None:
-            logger.debug(event)
+            logger.debug(f"{event}")
             yield f"{json.dumps(event)}\n"
         await asyncio.sleep(0.5) 
         
-def event_stream(key: str):
-    """Generator function to stream events for a given key using Server-Sent Events (SSE)."""
-    q = frontend_to_server_dict.get(key)    
+async def event_stream(key: str):
+    q = frontend_to_server_dict.get(key)
     if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
-    
-    logger.debug("Data streaming for ", key)
-    def generate_sse():
-        """SSE generator that continuously yields data from the queue."""
+
+    logger.debug(f"Data streaming for {key}")
+
+    try:
         while True:
-            try:
-                logger.debug("Sending data...")
-                data = q.get(timeout=5)  # Wait up to 5 seconds for new data
-                
-                if data:
-                    json_data = json.dumps({"message": data})  # Wrap data in JSON
-                    yield f"data: {json_data}\n\n"  # SSE format
-            except queue.Empty:
-                logger.debug("Queue empty, sending keep-alive... for ", key)
-                time.sleep(1)
+            # Handle timeout inside a wrapper
+            def get_or_none():
+                try:
+                    return q.get(timeout=5)
+                except queue.Empty:
+                    return "__KEEP_ALIVE__"
+
+            data = await anyio.to_thread.run_sync(get_or_none)
+
+            if data == "__KEEP_ALIVE__":
+                yield f": keep-alive\n\n"
                 continue
-    
-    return generate_sse()
+
+            if data is None:
+                logger.info(f"Received shutdown signal for {key}")
+                yield f"event: closed\ndata: {{\"message\": \"server shutdown\"}}\n\n"
+                break
+
+            json_data = json.dumps({"message": data})
+            yield f"data: {json_data}\n\n"
+    finally:
+        logger.info(f"SSE stream closed for {key}")
 
         
-
 @router.get("/get_sse_from_server_to_script")
 async def get_sse_from_server_to_script(script_id: str):
     global frontend_to_server_dict
@@ -344,29 +371,37 @@ async def get_sse_from_server_to_script(script_id: str):
     return response  
     
 
-def trading_view_event_stream(key: str):
-    """Generator function to stream events for a given key using Server-Sent Events (SSE)."""
+async def trading_view_event_stream(key: str):
     q = tradingview_to_server_dict.get(key)
     if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
-    
-    logger.debug("Data streaming for ", key)
-    def generate_sse():
-        """SSE generator that continuously yields data from the queue."""
+
+    logger.debug(f"Data streaming for TradingView {key}")
+
+    try:
         while True:
-            try:
-                logger.debug("Sending data...")
-                data = q.get(timeout=5)                         # Wait up to 5 seconds for new data
-                
-                if data:
-                    json_data = json.dumps({"message": data})   # Wrap data in JSON
-                    yield f"data: {json_data}\n\n"              # SSE format
-            except queue.Empty:
-                logger.debug("Queue empty, sending keep-alive... for ", key)
-                time.sleep(1)
+            def get_or_none():
+                try:
+                    return q.get(timeout=5)
+                except queue.Empty:
+                    return "__KEEP_ALIVE__"
+
+            data = await anyio.to_thread.run_sync(get_or_none)
+
+            if data == "__KEEP_ALIVE__":
+                yield f": keep-alive\n\n"
                 continue
-    
-    return generate_sse()
+
+            if data is None:
+                logger.info(f"Received shutdown signal for TradingView {key}")
+                yield f"event: closed\ndata: {{\"message\": \"server shutdown\"}}\n\n"
+                break
+
+            json_data = json.dumps({"message": data})
+            yield f"data: {json_data}\n\n"
+    finally:
+        logger.info(f"TradingView SSE stream closed for {key}")
+
 
 @router.get("/get_sse_from_trading_view_to_script")
 async def get_sse_from_trading_view_to_script(script_id: str):

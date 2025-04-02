@@ -12,10 +12,6 @@ function DashboardPage() {
     const [formData, setOptionFormsTableData] = useState(null);
 
     const authToken = sessionStorage.getItem("authToken")
-    // console.log(authToken)
-
-
-
 
     const { theme } = useContext(ThemeContext);
 

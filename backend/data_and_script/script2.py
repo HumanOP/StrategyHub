@@ -4,9 +4,11 @@ import json
 import requests
 import threading
 from upstox.api.order_api import place_order_api
+import os
 
 from logger_config import get_process_logger
 logger = get_process_logger()
+SCRIPT_ID = os.getpid()
 
 # ==============================
 # USER INPUT PARAMETERS
@@ -23,7 +25,7 @@ square_off_all = False    # Flag to square off all positions
 # ==============================
 # SEND SSE UPDATE
 # ==============================
-def send_sse_update(update_type, message, script_id, data=None):
+def send_sse_update(update_type, message, SCRIPT_ID, data=None):
     """
     Send an SSE update to the specified endpoint.
     :param update_type: Type of update
@@ -34,33 +36,34 @@ def send_sse_update(update_type, message, script_id, data=None):
     :param message: A descriptive message for the update.
     :param data: Additional data to include in the payload.
     """
-    # logger.debug("sending SSEUpdate",script_id)
     sse_payload = {
-        "script_id": script_id,
+        "script_id": str(SCRIPT_ID),
         "type": str(update_type),
         "message": message,
         "timestamp": datetime.datetime.now().isoformat(),
         "data": data or {}
     }
-    # logger.debug(f"Sending SSE update: {sse_payload}")
     try:
         response = requests.post(SSE_ENDPOINT, json=sse_payload)
         if response.status_code != 200:
             logger.error(f"Failed to send SSE update: {response.status_code} - {response.text}")
+
+    except requests.exceptions.ConnectionError:
+        logger.warning("SSE send skipped: server already shut down.")
     except Exception as e:
-        logger.error(f"Error while sending SSE update: {str(e)}")
+        logger.error(f"Unexpected error while sending SSE update: {str(e)}")
 
 
-def receive_user_sse(script_id):
-    # def receive_user_sse(script_id):
+
+def receive_user_sse(SCRIPT_ID):
     """
     Continuously listens for user commands via SSE and sets global flags accordingly.
     Handles both JSON and plain string data from the server.
     """
     global terminate_script, square_off_all
     try:
-        url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={script_id}"
-        logger.debug(url_with_params)
+        url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={SCRIPT_ID}"
+        logger.debug(f"{url_with_params}")
         with requests.get(url_with_params, stream=True) as response:
             if response.status_code != 200:
                 logger.error(f"Failed to connect to SSE endpoint: {response.status_code}")
@@ -75,7 +78,7 @@ def receive_user_sse(script_id):
                             # data_str = data_str[5:].strip() 
                             data_str = data_str[len("data:"):].strip()
                         command = data_str
-                        logger.debug(command)
+                        logger.debug(f"{command}")
                         # command = data_str[8:]
                         # {'data': {'command': 'terminate'}, 'type': '001'}
                         try:
@@ -127,7 +130,7 @@ def square_off_trade(trade, auth_token):
         "pricetype": trade['pricetype'],
         "product": trade['product']
     }
-    logger.info("Square off order payload: ", order_payload)
+    logger.info(f"Square off order payload: {order_payload}")
     _, response, _ = place_order_api(order_payload, auth_token)
     if response['status'] == 'success':
         logger.info(f"Trade squared off successfully. Order ID: {trade['order_id']}")
@@ -139,17 +142,17 @@ import traceback
 # ==============================
 # STRATEGY LOGIC
 # ==============================
-def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level, grid_interval, qty, sl_points, tp_points, sqoff_end_time, triger_interval, max_pyramiding, auth_token, script_id, dataDict, symbol):
+def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level, grid_interval, qty, sl_points, tp_points, sqoff_end_time, triger_interval, max_pyramiding, auth_token, dataDict, symbol):
     global terminate_script, square_off_all
     LAST_TRIGGER_TIME = time.time()
     grid_levels = generate_grid_levels(grid_top_level, grid_bottom_level, grid_interval)
     open_trades = []  # Track open trades
-    logger.info(script_id," script started.")
+    logger.info(f"{SCRIPT_ID} script started.")
     logger.info(f"Generated Grid Levels: {grid_levels}")
 
     try:
         while True:
-            logger.info(script_id," script running")
+            logger.info(f"{SCRIPT_ID} script running")
             
             if terminate_script:                    # Handle termination
                 for trade in open_trades:
@@ -157,7 +160,7 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
                 open_trades.clear()
                 square_off_all = False
                 logger.info("All positions squared off since terminating script.")
-                send_sse_update( 3, "All positions squared off by user and script terminated by user.", script_id)
+                send_sse_update( 3, "All positions squared off by user and script terminated by user.", SCRIPT_ID)
                 logger.info("Script terminated by user.")
                 break
 
@@ -166,7 +169,7 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
                     square_off_trade(trade, auth_token)
                 open_trades.clear()
                 square_off_all = False
-                send_sse_update( 2, "All positions squared off by user.", script_id)
+                send_sse_update( 2, "All positions squared off by user.", SCRIPT_ID)
                 logger.info("All positions squared off by user.")
 
             current_time = datetime.datetime.now().time()
@@ -174,35 +177,34 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
                 for trade in open_trades:
                     square_off_trade(trade, auth_token)
                 open_trades.clear()
-                send_sse_update( 3, "Script terminated at square-off time.", script_id, {"open_trades": len(open_trades)})
+                send_sse_update( 3, "Script terminated at square-off time.", SCRIPT_ID, {"open_trades": len(open_trades)})
                 logger.info("Square-off time reached. All open trades squared off.")
                 break
             
             
 
             recent_prices = dataDict.get(instrument)
-            logger.debug(recent_prices)
-            logger.debug(instrument)
+            logger.debug(f"{recent_prices}")
+            logger.debug(f"{instrument}")
             if not recent_prices:
                 time.sleep(1)
-                send_sse_update( 0, "No incoming data.",script_id)
-                logger.error("No incoming data in script: ", script_id)
+                send_sse_update( 0, "No incoming data.",SCRIPT_ID)
+                logger.error(f"No incoming data in script: {SCRIPT_ID}")
                 continue
 
             recent_prices = list(recent_prices.get("ltp"))
 
             if len(recent_prices) < 5:
                 time.sleep(1)
-                send_sse_update( 0, "Not enough data.",script_id)
-                logger.error("Not enough data so waiting for more data in script: ", script_id)
+                send_sse_update( 0, "Not enough data.",SCRIPT_ID)
+                logger.error(f"Not enough data so waiting for more data in script: {SCRIPT_ID}")
                 continue
             latest_price = recent_prices[-1]
             recent_prices = recent_prices[-5:]
             
             
-            # print("sending sse update agar ye nahi aa rha to dikkat hai ")
             # Status update for dashboard
-            send_sse_update( 1, "Regular script status update.", script_id, {
+            send_sse_update( 1, "Regular script status update.", SCRIPT_ID, {
                 "latest_price": latest_price,
                 "grid_levels": grid_levels,
                 "open_trades": sum([trade['quantity'] for trade in open_trades]),
@@ -228,8 +230,8 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
                         }
                         
                         _, response, order_id = place_order_api(order_payload, auth_token)
-                        logger.info(response['status']) 
-                        logger.debug(response)
+                        logger.info(f"{response['status']}") 
+                        logger.debug(f"{response}")
                         if response['status'] == 'success':
                             open_trades.append({
                                 "symbol": symbol,
@@ -269,15 +271,15 @@ def run_strategy_session(instrument, exchange, grid_top_level, grid_bottom_level
     
     except Exception as e:
         full_traceback = traceback.format_exc()
-        logger.error(full_traceback)
-        send_sse_update( 4, "An error occurred in the script.",script_id, {"error": str(e)})
+        logger.error(f"{full_traceback}")
+        send_sse_update( 4, "An error occurred in the script.",SCRIPT_ID, {"error": str(e)})
         logger.error(f"Error in strategy execution: {str(e)}")
         
 
 
 
-def script_starter(instrument, scriptArg, authtoken, dataDict, script_id, symbol):
-    logger.info(script_id, " script initiating...")
+def script_starter(instrument, scriptArg, authtoken, dataDict, symbol):
+    logger.info(f"{SCRIPT_ID} script initiating...")
     time.sleep(3)
     
     INSTRUMENT = instrument
@@ -297,10 +299,10 @@ def script_starter(instrument, scriptArg, authtoken, dataDict, script_id, symbol
     MAX_PYRAMIDING = 4     
     
 
-    user_sse_thread = threading.Thread(target=receive_user_sse, args=(str(script_id),), daemon=True)
+    user_sse_thread = threading.Thread(target=receive_user_sse, args=(str(SCRIPT_ID),), daemon=True)
     user_sse_thread.start()
 
-    logger.info(script_id, " script's user sse thread started")
+    logger.info(f"{SCRIPT_ID} script's user sse thread started")
 
     # Start the strategy session
-    run_strategy_session(INSTRUMENT, EXCHANGE, GRID_TOP_LEVEL, GRID_BOTTOM_LEVEL, GRID_INTERVAL, QTY, SL_POINTS, TP_POINTS, SQOFF_END_TIME, TRIGGER_INTERVAL, MAX_PYRAMIDING, AUTH_TOKEN, script_id, dataDict, SYMBOL)
+    run_strategy_session(INSTRUMENT, EXCHANGE, GRID_TOP_LEVEL, GRID_BOTTOM_LEVEL, GRID_INTERVAL, QTY, SL_POINTS, TP_POINTS, SQOFF_END_TIME, TRIGGER_INTERVAL, MAX_PYRAMIDING, AUTH_TOKEN, dataDict, SYMBOL)

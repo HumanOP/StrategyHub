@@ -218,12 +218,12 @@ def close_all_positions(current_api_key,auth):
                 "quantity": str(quantity)
             }
 
-            logger.info(place_order_payload)
+            logger.info(f"{place_order_payload}")
 
             # Place the order to close the position
             _, api_response, _ =   place_order_api(place_order_payload,AUTH_TOKEN)
 
-            logger.info(api_response)
+            logger.info(f"{api_response}")
             
             # Note: Ensure place_order_api handles any errors and logs accordingly
 
@@ -279,7 +279,7 @@ def modify_order(data,auth):
     }
     payload = json.dumps(transformed_order_data)
 
-    logger.info(payload)
+    logger.info(f"{payload}")
 
     conn = http.client.HTTPSConnection("api.upstox.com")
     conn.request("PUT", "/v2/order/modify", payload, headers)
@@ -303,7 +303,7 @@ def cancel_all_orders_api(data,auth):
     # Filter orders that are in 'open' or 'trigger_pending' state
     orders_to_cancel = [order for order in order_book_response.get('data', [])
                         if order['status'] in ['open', 'trigger pending']]
-    logger.info(orders_to_cancel)
+    logger.info(f"{orders_to_cancel}")
     canceled_orders = []
     failed_cancellations = []
 

@@ -34,7 +34,7 @@ def decode_protobuf(buffer):
 def store_feed(packet, dic):
     """Process and store live feed data."""
 
-    logger.debug(packet)
+    logger.debug(f"{packet}")
     if packet.get("type") != "live_feed":
         return
     logger.debug("Store feed")
@@ -53,8 +53,8 @@ def store_feed(packet, dic):
             else:
                 raise ValueError(f"Key {key} not found in ltpc, this is an edge case, make function more robust")
         
-        logger.debug(instrument_data)
-    logger.debug("storefeed",dic)
+        logger.debug(f"{instrument_data}")
+    logger.debug(f"storefeed {dic}")
 
 
 # async def fetch_market_data(uri, dic):
@@ -167,13 +167,13 @@ async def fetch_market_data(dic, auth, instrumentkeys):
             # for i in range(1000): 
                 # print(1)
                 message = await websocket.recv()
-                logger.debug(message)
+                logger.debug(f"{message}")
                 decoded_data = decode_protobuf(message)
 
                 # Convert the decoded data to a dictionary
                 data_dict = MessageToDict(decoded_data)
                 
-                logger.debug(data_dict)
+                logger.debug(f"{data_dict}")
                 # Print the dictionary representation
                 # print(json.dumps(data_dict))
                 
@@ -236,7 +236,7 @@ async def market_data_feed_subscriber(instrument_keys):
 
 @router.get("/market-data-feed-starter")
 async def market_data_feed_starter(dic, auth ,instrumentkeys):
-    logger.debug(type(dic))
+    logger.debug(f"{type(dic)}")
     await asyncio.gather(
         fetch_market_data(dic, auth, instrumentkeys),
         keep_alive()

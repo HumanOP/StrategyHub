@@ -111,17 +111,27 @@ def init_manager():
     global manDict
     global scriptDict
     manager = Manager()
-    manDict = manager.dict()  
-
+    manDict = manager.dict() 
 
 def shutdown_manager_and_scripts():
     global manager
     global scriptDict
-    global frontend_to_server_dict, tradingview_to_server_dict, symbol_to_scriptID
+    global frontend_to_server_dict, tradingview_to_server_dict
+    global symbol_to_scriptID
+    global script_to_server_queue
 
     for q_dict in [frontend_to_server_dict, tradingview_to_server_dict]:
         for q in q_dict.values():
             q.put(None)  # Sentinel to signal shutdown to the generator
+    
+    # Schedule the async shutdown part
+    loop = asyncio.get_event_loop()
+
+    async def shutdown_async():
+        await script_to_server_queue.put(None)  # Properly await this
+        logger.info("Sent shutdown to script_to_server_queue")
+
+    loop.create_task(shutdown_async())
 
     # Terminate each script process
     for script_id, script in scriptDict.items():
@@ -202,8 +212,13 @@ async def get_forms():
 async def event_from_script():
     while True:
         event = await script_to_server_queue.get()
-        yield f"{{data: {event}\n\n}}"
-        logger.debug(f"Script event sending to frontend: {event}")
+                    
+        if event is None:
+            logger.info(f"Received shutdown signal for sse events from server to frontend.")
+            yield f"data: {{\"message\": \"server shutdown\"}}"
+            break
+
+        yield f"data: {json.dumps(event)}\n\n"           # Ensure the data is a JSON string
 
 @router.get("/send_sse_to_frontend_from_server")
 async def send_sse_to_frontend_from_server():
@@ -221,59 +236,19 @@ async def get_sse_from_script_to_server(payload: Payload):
     await script_to_server_queue.put(payload.model_dump())
     return {"message": "Data received successfully!"}
 
-@router.get("/lolbhai_abhi_ke_lie")
-async def stream_events():
-    async def event_generator():
-        while True:
-            data = await script_to_server_queue.get()       # Wait for data in the queue
-            yield f"data: {json.dumps(data)}\n\n"           # Ensure the data is a JSON string
-    return StreamingResponse(event_generator(), media_type="text/event-stream")
+# @router.get("/lolbhai_abhi_ke_lie")
+# async def stream_events():
+#     async def event_generator():
+#         while True:
+#             data = await script_to_server_queue.get()       # Wait for data in the queue
 
-# import json
-# def put_event_in_queue(script_id, event):
-#     global frontend_to_server_dict
-#     """Add an event to the queue synchronously."""
-#     if script_id not in frontend_to_server_dict:
-#         raise KeyError(f"Script ID {script_id} not found.")
-    
-#     frontend_to_server_dict[script_id].put(json.loads(event))
+#             if data is None:
+#                 logger.info(f"Received shutdown signal for sse events from lol server to frontend.")
+#                 yield f"data: {{\"message\": \"server shutdown\"}}"
+#                 break
 
-# @router.post("/send_event_to_server_from_frontend")
-# async def send_event_to_server_from_fronted(script_id, event: str):
-#     try:
-#         # Add event to the queue in a thread-safe way
-#         print(event)
-#         await anyio.to_thread.run_sync(put_event_in_queue, script_id, event)
-#         return {"message": "Event added successfully"}
-#     except KeyError:
-#         raise HTTPException(status_code=404, detail="Script ID not found.")
-
-
-
-# def get_event_from_queue(script_id):
-#     global frontend_to_server_dict
-#     """Fetch an event from the queue synchronously."""
-#     return frontend_to_server_dict[script_id].get()
-
-# async def event_from_frontend(script_id):
-#     while True:
-#     # for _ in range(20):
-#         # Use anyio to call the synchronous queue method in a thread-safe manner
-#         event = await anyio.to_thread.run_sync(get_event_from_queue, script_id)
-#         # print(event)
-#         yield f"{{data: {event}\n\n}}"
-
-# @router.get("/get_sse_from_server_to_script")
-# async def get_sse_from_server_to_script(script_id: str):
-#     return StreamingResponse(event_from_frontend(script_id), media_type="text/event-stream")
-
-def put_event_in_queue(script_id, event):
-    global frontend_to_server_dict
-    """Add an event to the queue synchronously."""
-    if script_id not in frontend_to_server_dict:
-        raise KeyError(f"Script ID {script_id} not found.")
-    
-    frontend_to_server_dict[script_id].put(json.loads(event))
+#             yield f"data: {json.dumps(data)}\n\n"           # Ensure the data is a JSON string
+#     return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 class DataRequest(BaseModel):
     key: str
@@ -291,39 +266,7 @@ async def send_event_to_server_from_fronted(request: DataRequest):
 
     frontend_to_server_dict[key].put(data)              # Put the data into the queue
     return {"message": "Data added successfully"}
-    # try:
-    #     # Add event to the queue in a thread-safe way
-    #     print(event)
-    #     await anyio.to_thread.run_sync(put_event_in_queue, script_id, event)
-    #     return {"message": "Event added successfully"}
-    # except KeyError:
-    #     raise HTTPException(status_code=404, detail="Script ID not found.")
-
-def get_event_from_queue(script_id):
-    global frontend_to_server_dict
-    """Fetch an event from the queue synchronously."""
-    return frontend_to_server_dict[script_id].get()
-
-def get_event_from_queue_non_blocking(script_id):
-    global frontend_to_server_dict
-    if script_id not in frontend_to_server_dict:
-        raise KeyError(f"Script ID {script_id} not found.")
-    try:
-        return frontend_to_server_dict[script_id].get_nowait()
-    except queue.Empty:
-        return None
-
-async def event_from_frontend(script_id):
-    # while True:
-    for i in range(5):
-        # event = await anyio.to_thread.run_sync(get_event_from_queue, script_id)
-        # yield f"{{data: {event}\n\n}}"
-        event = await anyio.to_thread.run_sync(get_event_from_queue_non_blocking, script_id)
-        if event is not None:
-            logger.debug(f"{event}")
-            yield f"{json.dumps(event)}\n"
-        await asyncio.sleep(0.5) 
-        
+      
 async def event_stream(key: str):
     q = frontend_to_server_dict.get(key)
     if q is None:

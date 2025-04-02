@@ -44,19 +44,19 @@ def send_sse_update(update_type, message, SCRIPT_ID, data=None):
         "timestamp": datetime.datetime.now().isoformat(),
         "data": data or {}
     }
+
     try:
-        response = requests.post(SSE_ENDPOINT, json=sse_payload, timeout=2)
+        response = requests.post(SSE_ENDPOINT, json=sse_payload, timeout=1)
         if response.status_code != 200:
-            logger.error(f"Failed to send SSE update: {response.status_code} - {response.text}")
-    except requests.exceptions.ConnectionError:
-        logger.warning("SSE send skipped: server already shut down.")
-        # Raise or return a flag so the strategy loop can exit
-        raise SystemExit("Server is down. Exiting script.")
-    except requests.exceptions.Timeout:
-        logger.warning("SSE send timed out. Possibly during shutdown.")
-        raise SystemExit("Server timeout. Exiting script.")
+            logger.warning(f"[{SCRIPT_ID}] SSE failed: {response.status_code} - {response.text}")
+    except (requests.exceptions.Timeout,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.RequestException) as e:
+        logger.warning(f"[{SCRIPT_ID}] SSE skipped due to server shutdown or timeout: {e}")
+    except (KeyboardInterrupt) as e:
+        logger.warning(f"[{SCRIPT_ID}] SSE skipped due to KeyboardInterrupt: {e}")
     except Exception as e:
-        logger.error(f"Unexpected error while sending SSE update: {str(e)}")
+        logger.error(f"[{SCRIPT_ID}] Unhandled error in SSE send: {e}")
 
 
 
@@ -208,15 +208,23 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
             logger.debug(f"{recent_prices}")
             logger.debug(f"{instrument}")
             if not recent_prices:
-                time.sleep(1)
-                send_sse_update( 0, "No incoming data.",SCRIPT_ID)
+                try:
+                    time.sleep(1)
+                except (KeyboardInterrupt, BrokenPipeError, EOFError, OSError) as e:
+                    logger.warning(f"Graceful exit interrupted: {e}")
+                    continue
+                send_sse_update( 0, "No incoming data.", SCRIPT_ID)
                 logger.error(f"No incoming data in script: {SCRIPT_ID}")
                 continue
 
             recent_prices = list(recent_prices.get("ltp"))
 
             if len(recent_prices) < 5:
-                time.sleep(1)
+                try:
+                    time.sleep(1)
+                except (KeyboardInterrupt, BrokenPipeError, EOFError, OSError) as e:
+                    logger.warning(f"Graceful exit interrupted: {e}")
+                    continue
                 send_sse_update( 0, "Not enough data.",SCRIPT_ID)
                 logger.error(f"Not enough data so waiting for more data in script: {SCRIPT_ID}")
                 continue
@@ -309,7 +317,11 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
                 "TP": tp,
             })
     
-            time.sleep(1)                      # Delay to match the 1-second interval
+            try:
+                time.sleep(1)
+            except (KeyboardInterrupt, BrokenPipeError, EOFError, OSError) as e:
+                logger.warning(f"Graceful exit interrupted: {e}")
+                continue                  
             
     except Exception as e:
         full_traceback = traceback.format_exc()
@@ -321,7 +333,11 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
 
 def tv_script_starter(instrument, scriptArg, authtoken, dataDict, symbol):
     logger.info(f"{SCRIPT_ID} script initiating...")
-    time.sleep(5) 
+    try:
+        time.sleep(5)
+    except (KeyboardInterrupt, BrokenPipeError, EOFError, OSError) as e:
+        logger.warning(f"Graceful exit interrupted: {e}")
+        return
 
     INSTRUMENT = instrument         # "<INSTRUMENT_KEY>" Replace with the desired instrument
     SYMBOL = symbol                 # "<SYMBOL>" Replace with the desired instrument

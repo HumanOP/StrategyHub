@@ -54,7 +54,7 @@ const handleSubmit = async (e) => {
             // trailTpStep: "",
             // trailTp: "",
         });
-        onSubmit() 
+        // onSubmit() 
         
     } catch (error) {
         console.log(error);

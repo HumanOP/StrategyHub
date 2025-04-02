@@ -63,7 +63,7 @@ const OptionFormScript1 = ({ onSubmit }) => {
                 gridInterval: "",
                 sqoffEndTime: "",
             });
-            onSubmit();
+            // onSubmit();
         } catch (error) {
             console.error(error);
             alert("An error occurred while submitting the form: " + error.message);

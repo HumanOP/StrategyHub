@@ -55,7 +55,7 @@ const OptionFormScript3_tv = ({ onSubmit }) => {
                 trailStopLossBy: "",
                 sqoffEndTime: "",
             });
-            onSubmit();
+            // onSubmit();
         } catch (error) {
             console.error(error);
             alert("An error occurred while submitting the form: " + error.message);

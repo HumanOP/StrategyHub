@@ -10,7 +10,6 @@ from collections import deque
 import data_and_script.marketData_pb2 as pb
 
 from logger_config import logger
-# from ws import global_ws_data, store_feed
 
 def get_market_data_feed_authorize(api_version, configuration):
     """Get authorization for market data feed."""
@@ -31,30 +30,32 @@ def decode_protobuf(buffer):
 async def store_feed(packet, mandic ):
     """Process and store live feed data."""
     if packet.get("type") != "live_feed":
-        return
+        return True
 
     feeds = packet.get("feeds", {})
 
-    # async with data_lock:  # Ensure thread-safe access
-    for instrument_key, feed_data in feeds.items():
-        ltpc = feed_data.get("ltpc", {})
+    try:            # Safe read
+        # async with data_lock:  # Ensure thread-safe access
+        for instrument_key, feed_data in feeds.items():
+            ltpc = feed_data.get("ltpc", {})
 
-        # Initialize instrument data with deque if not present
-        if instrument_key not in mandic:
-            mandic[instrument_key] = {key: deque(maxlen=60) for key in ['ltt', 'ltp', 'ltq']}
+            # Initialize instrument data with deque if not present
+            if instrument_key not in mandic:
+                mandic[instrument_key] = {key: deque(maxlen=60) for key in ['ltt', 'ltp', 'ltq']}
 
-        # Fetch the nested structure
-        instrument_data = mandic[instrument_key]
+            instrument_data = mandic[instrument_key]
 
-        for key in ['ltt', 'ltp', 'ltq']:
-            if key in ltpc:
-                # Update the deque
-                instrument_data[key].append(ltpc[key])
-            else:
-                raise ValueError(f"Key {key} not found in ltpc, this is an edge case, make function more robust")
+            for key in ['ltt', 'ltp', 'ltq']:
+                if key in ltpc:
+                    instrument_data[key].append(ltpc[key])
+                else:
+                    raise ValueError(f"Key {key} not found in ltpc")
 
-        # Reassign the updated nested structure to propagate changes
-        mandic[instrument_key] = instrument_data
+            mandic[instrument_key] = instrument_data
+        return True
+    except (BrokenPipeError, EOFError, OSError) as e:
+        logger.warning(f"store_feed: Manager dict appears dead, skipping update. Error: {e}")
+        return False
 
 
 
@@ -103,7 +104,9 @@ async def fetch_market_data(instrument_keys, auth, dic):
             decoded_data = decode_protobuf(message)
 
             data_dict = MessageToDict(decoded_data)
-            await store_feed(data_dict, dic)
+            success = await store_feed(data_dict, dic)
+            if not success:
+                break
 
 async def market_data_feed_starter(instrument_keys, auth, dic):
     """Start the market data feed."""

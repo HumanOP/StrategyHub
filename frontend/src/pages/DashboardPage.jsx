@@ -1,5 +1,6 @@
 import React, {useContext} from 'react'
 import TradingDashboard from '../components/trading_dashboard/TradingDashboard'
+import ThemedTooltip from '../components/trading_dashboard/Tooltip';
 import { fetchMarginData, fetchOptionForms } from '../services/apiService';
 import { useEffect, useState } from 'react';
 import { ThemeContext } from '../context/ThemeContext';
@@ -160,7 +161,7 @@ function DashboardPage() {
 
     useEffect(() => {
         // Create a connection to the SSE endpoint
-        const eventSource = new EventSource("http://localhost:8000/lolbhai_abhi_ke_lie");
+        const eventSource = new EventSource("http://localhost:8000/send_sse_to_frontend_from_server");
 
         // Listen for incoming SSE messages
         eventSource.onmessage = (event) => {
@@ -253,6 +254,21 @@ function DashboardPage() {
         return <div>Error: {error}</div>;
     }
 
+    const formatExpiry = (expiryStr) => {
+        if (!expiryStr) return "N/A";
+        const date = new Date(expiryStr);
+        const day = String(date.getDate()).padStart(2, '0');
+        const month = date.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+        const year = String(date.getFullYear());
+        return `${day} ${month} ${year}`; // Ex: 03 JAN 2025
+    };
+
+    const getOptionTypeLabel = (optionType) => {
+        if (optionType === 'CE') return 'CALL';
+        if (optionType === 'PE') return 'PUT';
+        return optionType || 'N/A';
+    };
+
     return (
         <div style={containerStyles}>
             <TradingDashboard marginData={marginData} />
@@ -276,12 +292,16 @@ function DashboardPage() {
                 {mergedData.map((row, index) => (
                     <tr key={index}>
                         <td style={tdStyles}>
-                            <span
-                                title={`Type: ${row.type}, Message: ${row.message}`}
-                                style={{ cursor: 'help', textDecoration: 'underline' }}
+                            <ThemedTooltip
+                                tooltip={`Type: ${row.type}, Message: ${row.message}`}
                             >
+                                {/* <span
+                                    title={`Type: ${row.type}, Message: ${row.message}`}
+                                    style={{ cursor: 'help', textDecoration: 'underline' }}
+                                > */}
                                 {row.scriptID || 'N/A'}
-                            </span>
+                                {/* </span> */}
+                            </ThemedTooltip>
                         </td>
                         <td style={tdStyles}>
                             <input 
@@ -290,21 +310,31 @@ function DashboardPage() {
                             />
                         </td>
                         <td style={tdStyles}>
-                            <span
-                                title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
-                                style={{ cursor: 'help', textDecoration: 'underline' }}
-                            >
-                                {row.underlyingName || 'N/A'}
-                            </span>
+                            <ThemedTooltip
+                                    tooltip={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
+                                >
+                                {/* <span
+                                    title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
+                                    style={{ cursor: 'help', textDecoration: 'underline' }}
+                                > */}
+                                    {/* {`${row.underlyingName}${formatExpiry_1(row.expiry)}${row.strikePrice}${row.optionType}` || 'N/A'} */}
+                                {`${row.underlyingName} ${formatExpiry(row.expiry)} ${row.strikePrice} ${getOptionTypeLabel(row.optionType)}` || 'N/A'}
+
+                                {/* </span> */}
+                            </ThemedTooltip>
                         </td>
                         <td style={tdStyles}>{row.open_trades}</td>
                         <td style={tdStyles}>
-                            <span
+                            <ThemedTooltip
+                                    tooltip={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}, PnL: ${row.PnL || 'N/A'}, SL: ${row.SL || 'N/A'}, TP: ${row.TP || 'N/A'}`}
+                                >
+                            {/* <span
                                 title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}, PnL: ${row.PnL || 'N/A'}, SL: ${row.SL || 'N/A'}, TP: ${row.TP || 'N/A'}`}
                                 style={{ cursor: 'help', textDecoration: 'underline' }}
-                            >
+                            > */}
                                 {row.latest_price}
-                            </span>
+                            {/* </span> */}
+                            </ThemedTooltip>
                         </td>
                         <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green' }}>
                             {row.type !== '1' ? 'Inactive' : 'Active'}

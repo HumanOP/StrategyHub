@@ -32,6 +32,44 @@ import certifi
 
 os.environ["SSL_CERT_FILE"] = certifi.where()
 
+import asyncio
+
+# @asynccontextmanager
+# async def lifespan(app: FastAPI):
+#     logger.info("Starting the Server")
+#     init_db()
+#     threading.Thread(target=master_contract_download, daemon=True).start()
+#     init_manager()
+#     logger.info("Startup complete, Application is live")
+
+#     try:
+#         yield
+#     finally:
+#         logger.info("Preparing for Shutdown")
+#         from routers.run_script import shutdownEvent  # Ensure it’s imported from same instance 
+#         shutdownEvent.set()
+#         await asyncio.sleep(2)
+#         shutdown_manager_and_scripts()
+#         logger.info("Shutting down the server.")
+
+import signal
+import asyncio
+import time
+
+original_sigint_handler = signal.getsignal(signal.SIGINT)
+
+def handle_sigint(*_):
+    logger.warning("SIGINT received. Setting shutdownEvent for scripts (before FastAPI shutdown)")
+    shutdown_manager_and_scripts()
+    time.sleep(2)
+    logger.info("Shutting down the server.")
+
+    # ✅ Then call FastAPI/Uvicorn's original SIGINT handler
+    if callable(original_sigint_handler):
+        original_sigint_handler(*_)
+
+# Install our new handler
+signal.signal(signal.SIGINT, handle_sigint)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -42,10 +80,6 @@ async def lifespan(app: FastAPI):
     logger.info("Startup complete, Application is live")
 
     yield
-
-    logger.info("Preparing for Shutdown")
-    shutdown_manager_and_scripts()
-    logger.info("Shutting down the server.")
 
 
 app = FastAPI(debug=True, lifespan=lifespan)

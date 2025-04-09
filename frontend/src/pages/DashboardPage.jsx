@@ -16,8 +16,11 @@ function DashboardPage() {
 
     const { theme } = useContext(ThemeContext);
 
-    const backgroundColor = theme === 'dark' ? '#121212' : '#ffffff';
-    const textColor = theme === 'dark' ? '#ffffff' : '#000000';
+    // const backgroundColor = theme === 'dark' ? '#121212' : '#ffffff';
+    // const textColor = theme === 'dark' ? '#ffffff' : '#000000';
+
+    const backgroundColor = theme === 'dark' ? '#1a1a2e' : '#ffffff';
+    const textColor = theme === 'dark' ? '#e0e0e0' : '#1a1a1a';
 
     const containerStyles = {
         backgroundColor,
@@ -25,37 +28,55 @@ function DashboardPage() {
         minHeight: '100vh',
         padding: '20px',
     };
-
+    
     const tableStyles = {
         width: '100%',
         borderCollapse: 'collapse',
-        backgroundColor: theme === 'dark' ? '#1e1e1e' : '#ffffff',
+        backgroundColor: backgroundColor,
         color: textColor,
     };
-
+    
     const thStyles = {
         padding: '12px',
         textAlign: 'left',
-        backgroundColor: theme === 'dark' ? '#333333' : '#f4f4f4',
+        backgroundColor: theme === 'dark' ? '#2d2d44' : '#f4f4f4',
         color: textColor,
-        borderBottom: '2px solid #ccc',
+        borderBottom: theme === 'dark' ? '1px solid #444' : '2px solid #ccc',
     };
-
+    
     const tdStyles = {
         padding: '10px',
-        borderBottom: '1px solid #ccc',
+        borderBottom: theme === 'dark' ? '1px solid #333' : '1px solid #ccc',
         textAlign: 'left',
     };
 
-    const buttonStyles = {
+    const [isHovered, setIsSquareOffHovered] = useState(false);
+    const [isTerminateHovered, setIsTerminateHovered] = useState(false);
+
+    const squareOffButtonStyles = {
         padding: '6px 12px',
         cursor: 'pointer',
-        backgroundColor: theme === 'dark' ? '#444' : '#007bff',
+        backgroundColor: isHovered
+            ? theme === 'dark' ? '#c9a500' : '#f0b800'
+            : theme === 'dark' ? '#b38f00' : '#e0a800',
         color: '#ffffff',
         border: 'none',
         borderRadius: '4px',
-        transition: '0.3s',
+        transition: 'background-color 0.3s',
     };
+    
+    const terminateButtonStyles = {
+        padding: '6px 12px',
+        cursor: 'pointer',
+        backgroundColor: isTerminateHovered
+            ? theme === 'dark' ? '#f44336' : '#c82333'
+            : theme === 'dark' ? '#c62828' : '#dc3545',
+        color: '#ffffff',
+        border: 'none',
+        borderRadius: '4px',
+        transition: 'background-color 0.3s',
+    };
+    
 
 
 
@@ -196,27 +217,7 @@ function DashboardPage() {
     }, []);
 
     const eventData = Object.values(events);
-    // const eventList = Object.values(events);
     const [mergedData, setMergedData] = useState([]);
-
-    // useEffect(() => {
-    //     if (!formData || !eventData) return;
-
-    //     // Merge formData and eventData based on scriptID
-    //     const merged = formData.map((formItem) => {
-    //         const eventItem = eventData.find((e) => e.script_id === formItem.scriptID) || {};
-    //         return {
-    //             ...formItem,
-    //             type: eventItem.type || "N/A",
-    //             message: eventItem.message || "N/A",
-    //             open_trades: eventItem.data?.open_trades || "N/A",
-    //             latest_price: eventItem.data?.latest_price || "N/A",
-    //             recent_prices: eventItem.data?.recent_prices || [],
-    //             timestamp: eventItem.timestamp || "N/A",
-    //         };
-    //     });
-    //     setMergedData(merged);
-    // }, [formData, eventData]);
 
 
     useEffect(() => {
@@ -269,151 +270,108 @@ function DashboardPage() {
         return optionType || 'N/A';
     };
 
+    const formatLabel = (key) => {
+        return key
+            .replace(/([A-Z])/g, " $1")     // insert space before capital letters
+            .replace(/^./, (str) => str.toUpperCase()); // capitalize first letter
+    };
+
     return (
         <div style={containerStyles}>
             <TradingDashboard marginData={marginData} />
-
-
             <div>
-        <table style={tableStyles}>
-            <thead>
-                <tr>
-                    <th style={thStyles}>Script ID</th>
-                    <th style={thStyles}>Enable/Disable</th>
-                    <th style={thStyles}>Underlying Name</th>
-                    <th style={thStyles}>Open Trades</th>
-                    <th style={thStyles}>Latest Price</th>
-                    <th style={thStyles}>Status</th>
-                    <th style={thStyles}>Square Off</th>
-                    <th style={thStyles}>Terminate</th>
-                </tr>
-            </thead>
-            <tbody>
-                {mergedData.map((row, index) => (
-                    <tr key={index}>
-                        <td style={tdStyles}>
-                            <ThemedTooltip
-                                tooltip={`Type: ${row.type}, Message: ${row.message}`}
-                            >
-                                {/* <span
-                                    title={`Type: ${row.type}, Message: ${row.message}`}
-                                    style={{ cursor: 'help', textDecoration: 'underline' }}
-                                > */}
-                                {row.scriptID || 'N/A'}
-                                {/* </span> */}
-                            </ThemedTooltip>
-                        </td>
-                        <td style={tdStyles}>
-                            <input 
-                                type="checkbox" 
-                                onChange={() => handleApiCall(row.scriptID, 'toggle')} 
-                            />
-                        </td>
-                        <td style={tdStyles}>
-                            <ThemedTooltip
-                                    tooltip={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
-                                >
-                                {/* <span
-                                    title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}, incrementInProfitForTrail: ${row.incrementInProfitForTrail || 'N/A'},trailTakeProfitBy: ${row.trailTakeProfitBy || 'N/A'},trailStopLossBy: ${row.trailStopLossBy || 'N/A'}`}
-                                    style={{ cursor: 'help', textDecoration: 'underline' }}
-                                > */}
-                                    {/* {`${row.underlyingName}${formatExpiry_1(row.expiry)}${row.strikePrice}${row.optionType}` || 'N/A'} */}
-                                {`${row.underlyingName} ${formatExpiry(row.expiry)} ${row.strikePrice} ${getOptionTypeLabel(row.optionType)}` || 'N/A'}
-
-                                {/* </span> */}
-                            </ThemedTooltip>
-                        </td>
-                        <td style={tdStyles}>{row.open_trades}</td>
-                        <td style={tdStyles}>
-                            <ThemedTooltip
-                                    tooltip={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}, PnL: ${row.PnL || 'N/A'}, SL: ${row.SL || 'N/A'}, TP: ${row.TP || 'N/A'}`}
-                                >
-                            {/* <span
-                                title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}, PnL: ${row.PnL || 'N/A'}, SL: ${row.SL || 'N/A'}, TP: ${row.TP || 'N/A'}`}
-                                style={{ cursor: 'help', textDecoration: 'underline' }}
-                            > */}
-                                {row.latest_price}
-                            {/* </span> */}
-                            </ThemedTooltip>
-                        </td>
-                        <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green' }}>
-                            {row.type !== '1' ? 'Inactive' : 'Active'}
-                        </td>
-                        <td style={tdStyles}>
-                            <button
-                                onClick={() => handleApiCall(row.scriptID, 'square_off')}
-                                style={buttonStyles}
-                                disabled={!row.scriptID}
-                            >
-                                Square Off
-                            </button>
-                        </td>
-                        <td style={tdStyles}>
-                            <button
-                                onClick={() => handleApiCall(row.scriptID, 'terminate')}
-                                style={buttonStyles}
-                                disabled={!row.scriptID}
-                            >
-                                Terminate
-                            </button>
-                        </td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    </div>
-
-                {/* <h2>Merged Trading Data</h2> */}
-            {/* <div>
                 <table style={tableStyles}>
                     <thead>
                         <tr>
                             <th style={thStyles}>Script ID</th>
-                            <th style={thStyles}>Type</th>
-                            <th style={thStyles}>Message</th>
+                            <th style={thStyles}>Enable/Disable</th>
                             <th style={thStyles}>Underlying Name</th>
                             <th style={thStyles}>Open Trades</th>
                             <th style={thStyles}>Latest Price</th>
-                            <th style={thStyles}>Action</th>
+                            <th style={thStyles}>Status</th>
+                            <th style={thStyles}>Square Off</th>
+                            <th style={thStyles}>Terminate</th>
                         </tr>
                     </thead>
                     <tbody>
                         {mergedData.map((row, index) => (
                             <tr key={index}>
-                                <td style={tdStyles}>{row.scriptID || 'N/A'}</td>
-                                <td style={tdStyles}>{row.type}</td>
-                                <td style={tdStyles}>{row.message}</td>
                                 <td style={tdStyles}>
-                                    <span
-                                        title={`SL: ${row.sl || 'N/A'}, TP: ${row.tp || 'N/A'}, Increment: ${row.incrementInProfitForTrail || 'N/A'}, GridTop: ${row.gridTopLevel || 'N/A'}, GridBottom: ${row.gridBottomLevel || 'N/A'}, GridInterval: ${row.gridInterval || 'N/A'}, TrailTPBy: ${row.trailTakeProfitBy || 'N/A'}, TrailSLBy: ${row.trailStopLossBy || 'N/A'}, SqOffTime: ${row.sqoffEndTime || 'N/A'}`}
-                                        style={{ cursor: 'help', textDecoration: 'underline' }}
+                                    <ThemedTooltip
+                                        tooltip={`Type: ${row.type}, Message: ${row.message}`}
                                     >
-                                        {row.underlyingName || 'N/A'}
-                                    </span>
+                                        {row.scriptID || 'N/A'}
+                                    </ThemedTooltip>
+                                </td>
+                                <td style={tdStyles}>
+                                    <input 
+                                        type="checkbox" 
+                                        onChange={() => handleApiCall(row.scriptID, 'toggle')} 
+                                    />
+                                </td>
+                                <td style={tdStyles}>
+                                    <ThemedTooltip
+                                        tooltip={
+                                            [
+                                            ['sl', 'SL'],
+                                            ['tp', 'TP'],
+                                            ['incrementInProfitForTrail'],
+                                            ['gridTopLevel'],
+                                            ['gridBottomLevel'],
+                                            ['gridInterval'],
+                                            ['trailTakeProfitBy'],
+                                            ['trailStopLossBy'],
+                                            ['sqoffEndTime', 'SqOff Time']
+                                            ].map(([key, label]) => row[key] && `${label || formatLabel(key)}: ${row[key]}`).filter(Boolean).join('\n')}                                
+                                    >
+                                        {`${row.underlyingName} ${formatExpiry(row.expiry)} ${row.strikePrice} ${getOptionTypeLabel(row.optionType)}` || 'N/A'}
+                                    </ThemedTooltip>
                                 </td>
                                 <td style={tdStyles}>{row.open_trades}</td>
                                 <td style={tdStyles}>
-                                    <span
-                                        title={`Recent Prices: ${row.recent_prices.length > 0 ? row.recent_prices.join(', ') : 'N/A'}, Timestamp: ${row.timestamp}`}
-                                        style={{ cursor: 'help', textDecoration: 'underline' }}
+                                    <ThemedTooltip
+                                        tooltip={
+                                            [
+                                            row.recent_prices?.length > 0 && `Recent Prices: ${row.recent_prices.join(', ')}`,
+                                            row.timestamp && `Timestamp: ${row.timestamp.split('.')[0].replace('T', ' ')}`,
+                                            row.PnL && `PnL: ${row.PnL}`,
+                                            row.SL && `SL: ${row.SL}`,
+                                            row.TP && `TP: ${row.TP}`
+                                            ].filter(Boolean).join('\n')}                                
                                     >
                                         {row.latest_price}
-                                    </span>
+                                    </ThemedTooltip>
+                                </td>
+                                <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green' }}>
+                                    {row.type !== '1' ? 'Inactive' : 'Active'}
                                 </td>
                                 <td style={tdStyles}>
                                     <button
-                                        onClick={() => handleApiCall(row.scriptID)}
-                                        style={buttonStyles}
+                                        onClick={() => handleApiCall(row.scriptID, 'square_off')}
+                                        onMouseEnter={() => setIsSquareOffHovered(true)}
+                                        onMouseLeave={() => setIsSquareOffHovered(false)}
+                                        style={squareOffButtonStyles}
                                         disabled={!row.scriptID}
                                     >
-                                        Perform Action
+                                        Square Off
+                                    </button>
+                                </td>
+                                <td style={tdStyles}>
+                                    <button
+                                        onClick={() => handleApiCall(row.scriptID, 'terminate')}
+                                        onMouseEnter={() => setIsTerminateHovered(true)}
+                                        onMouseLeave={() => setIsTerminateHovered(false)}
+                                        style={terminateButtonStyles}
+                                        disabled={!row.scriptID}
+                                    >
+                                        Terminate
                                     </button>
                                 </td>
                             </tr>
                         ))}
                     </tbody>
                 </table>
-            </div> */}
+            </div>
         </div >
     )
 }

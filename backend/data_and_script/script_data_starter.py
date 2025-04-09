@@ -23,7 +23,7 @@ def add_script(instrument, scriptArg, auth, manDic, frontend_to_server_dict, sym
         # script_id = script_id.replace("-", "")
         sc = Process(target=tv_script_starter, args=(instrument, scriptArg, auth, manDic, symbol))
         sc.start()
-        script_id = str(sc.pid)
+        script_id = str(sc.pid)     # Possiblity for Security attack via pid
         frontend_to_server_dict[script_id]  = queue.Queue()
         logger.info(f"TradingView script started with script_id={script_id}")
     

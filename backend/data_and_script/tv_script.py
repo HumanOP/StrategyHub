@@ -63,81 +63,81 @@ def send_sse_update(update_type, message, SCRIPT_ID, data=None):
 def receive_user_sse(SCRIPT_ID):
     """
     Continuously listens for user commands via SSE and sets global flags accordingly.
-    Handles both JSON and plain string data from the server.
+    Expects SSE-formatted messages like: data: terminate\n\n
     """
     global terminate_script, square_off_all
+
     try:
         url_with_params = f"http://localhost:8000/get_sse_from_server_to_script?script_id={SCRIPT_ID}"
-        logger.info(f"{url_with_params}")
+        logger.info(f"Connecting to SSE: {url_with_params}")
+
         with requests.get(url_with_params, stream=True) as response:
             if response.status_code != 200:
                 logger.error(f"Failed to connect to SSE endpoint: {response.status_code}")
                 return
-            
+
             for line in response.iter_lines():
                 if line:
-                    logger.info(f"Received SSE line: {line}")
                     try:
-                        data_str = line.decode('utf-8').strip()
-                        if data_str.startswith("data:"):
-                            data_str = data_str[len("data:"):].strip()
-                        command = data_str
-                        logger.debug(f"{command}")
-                        try:
-                            
-                            if command == 'terminate':
+                        decoded_line = line.decode("utf-8").strip()
+                        logger.debug(f"Received raw SSE line: {decoded_line}")
+
+                        if decoded_line.startswith("data:"):
+                            command = decoded_line[len("data:"):].strip()
+
+                            if command == "terminate":
                                 terminate_script = True
                                 logger.info("Received terminate command.")
-                            elif command == 'squareoff':
+                            elif command == "square_off":
                                 square_off_all = True
                                 logger.info("Received square-off command.")
-                        except json.JSONDecodeError:
-                            # Handle plain string data
-                            if data_str == 'terminate':
-                                terminate_script = True
-                                logger.info("Received terminate command (string).")
-                            elif data_str == 'squareoff':
-                                square_off_all = True
-                                logger.info("Received square-off command (string).")
                             else:
-                                logger.error(f"Unrecognized string command: {data_str}")
+                                logger.warning(f"Unrecognized command: {command}")
+
                     except Exception as e:
-                        logger.error(f"Error processing SSE line: {e}")
+                        logger.error(f"Error decoding SSE line: {e}")
+
     except Exception as e:
         logger.error(f"Error in receive_user_sse: {e}")
+
         
 def receive_tradingview_sse(SCRIPT_ID):
     global alert
+
     try:
-        # Connect to the FastAPI SSE endpoint
         url_with_params = f"http://localhost:8000/get_sse_from_trading_view_to_script?script_id={SCRIPT_ID}"
-        
+        logger.info(f"Connecting to TradingView SSE: {url_with_params}")
+
         with requests.get(url_with_params, stream=True) as response:
             if response.status_code != 200:
                 logger.error(f"Failed to connect to SSE endpoint: {response.status_code}")
                 return
-            
-            # print("Connected to SSE endpoint.")
-            
-            for line in response.iter_lines():
-                 if line:
-                    logger.info(f"Received tradingview SSE line: {line}")
-                    decoded_line = line.decode("utf-8")
-                    
-                    # Check if line starts with 'data: ' (SSE format)
-                    if decoded_line.startswith("data: "):
-                        json_data = decoded_line[6:]  # Remove "data: " prefix
-                        try:
-                            parsed_data = json.loads(json_data)  # Parse JSON
-                            logger.info(f"Received JSON:{parsed_data}")
-                            alert = parsed_data["message"]     
-                            logger.info(f"Alert is {alert}")
 
-                        except json.JSONDecodeError:
-                            logger.error(f"Error decoding JSON: {json_data}")
-                
+            for line in response.iter_lines():
+                if line:
+                    try:
+                        decoded_line = line.decode("utf-8").strip()
+                        logger.debug(f"Received line: {decoded_line}")
+
+                        # SSE lines start with "data: "
+                        if decoded_line.startswith("data: "):
+                            json_data = decoded_line[6:].strip()
+
+                            try:
+                                parsed_data = json.loads(json_data)
+                                logger.info(f"Received TradingView alert: {parsed_data}")
+
+                                alert = parsed_data  # Entire parsed dict is useful
+                                logger.debug(f"Updated alert: {alert}")
+
+                            except json.JSONDecodeError:
+                                logger.error(f"Invalid JSON from TradingView SSE: {json_data}")
+
+                    except Exception as e:
+                        logger.error(f"Error processing TradingView SSE line: {e}")
+
     except Exception as e:
-        logger.error(f"Error in receive trading view: {e}")
+        logger.error(f"Error in receive_tradingview_sse: {e}")
 
 # ==============================
 # HELPER FUNCTIONS
@@ -205,8 +205,6 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
                 break
         
             recent_prices = dataDict.get(instrument)
-            logger.debug(f"{recent_prices}")
-            logger.debug(f"{instrument}")
             if not recent_prices:
                 try:
                     time.sleep(1)
@@ -230,13 +228,13 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
                 continue
             latest_price = recent_prices[-1]
             recent_prices = recent_prices[-5:]
-            
-            
+            logger.debug(f"{recent_prices}")
+
             # Check for trade triggers
             current_timestamp = time.time()
             if alert:
                 alert["action"] = alert["action"].upper()
-                if current_timestamp - last_trigger_time >= triger_interval or len(open_trades) < max_pyramiding:
+                if current_timestamp - last_trigger_time >= triger_interval and len(open_trades) < max_pyramiding:
                     pricetype = "MARKET"
                     product = "INTRADAY"
                     order_payload = {                                       
@@ -350,8 +348,8 @@ def tv_script_starter(instrument, scriptArg, authtoken, dataDict, symbol):
     TRAIL_TAKE_PROFIT_BY = scriptArg.trailTakeProfitBy          # 0.10 | None Trailing Take Profit points
     TRAIL_STOPLOSS_BY = scriptArg.trailStopLossBy               # 0.10 | None Trailing Stop Loss points
     SQOFF_END_TIME = datetime.datetime.strptime(scriptArg.sqoffEndTime, "%H:%M").time()
-    TRIGGER_INTERVAL = 5            # Seconds of delay between each trigger
-    MAX_PYRAMIDING = 4              # Maximum number of open trades allowed at a time
+    TRIGGER_INTERVAL = scriptArg.triggerInterval                # Seconds of delay between each trigger
+    MAX_PYRAMIDING = scriptArg.maxPyramiding                    # Maximum number of open trades allowed at a time
 
     # TrailStopLossBy and TrailTakeProfitBy should be less than IncrementInProfitForTrail or else after a time trailingSL or trailingTP will become greater than trading price
     # TrailStopLossBy, TrailTakeProfitBy and IncrementInProfitForTrail >= 0

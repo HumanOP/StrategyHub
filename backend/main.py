@@ -168,8 +168,8 @@ def tvjson(data: TvData):
         "symbol": symbol,
         "action": "{{strategy.order.action}}",
         "exchange": data.exchange,
-        "quantity": "{{strategy.order.contracts}}",
-        "position_size": "{{strategy.position_size}}"
+        # "quantity": "{{strategy.order.contracts}}",
+        # "position_size": "{{strategy.position_size}}"
     }
     
     return response_data

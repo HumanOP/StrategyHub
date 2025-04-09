@@ -17,6 +17,8 @@ const OptionFormScript3_tv = ({ onSubmit }) => {
         incrementInProfitForTrail: "",
         trailTakeProfitBy: "",
         trailStopLossBy: "",
+        triggerInterval: "5",
+        maxPyramiding: "2",
         sqoffEndTime: "",
     });
 
@@ -53,6 +55,8 @@ const OptionFormScript3_tv = ({ onSubmit }) => {
                 incrementInProfitForTrail: "",
                 trailTakeProfitBy: "",
                 trailStopLossBy: "",
+                triggerInterval: "5",
+                maxPyramiding: "2",
                 sqoffEndTime: "",
             });
             // onSubmit();

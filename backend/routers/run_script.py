@@ -21,81 +21,6 @@ from logger_config import logger
 
 router = APIRouter(tags=["Run Script"])
 
-def convert_trading_symbol(trading_symbol: str) -> str:
-    underlying = re.match(r"[A-Z]+", trading_symbol).group()
-    match = re.search(r"(\d{6})([CP])(\d+)", trading_symbol)
-    if match:
-        expiry = match.group(1)
-        option_type = match.group(2) + 'E'
-        strike_price = match.group(3)
-    else:
-        raise ValueError("Invalid trading symbol format")
-
-    expiry_date = pd.to_datetime(expiry, format='%y%m%d').strftime('%d %b %y').upper()
-
-    new_trading_symbol = f"{underlying} {strike_price} {option_type} {expiry_date}"
-    return new_trading_symbol
-
-# # Example usage
-# trading_symbol = "NIFTY250227C22500"
-# new_trading_symbol = convert_trading_symbol(trading_symbol)
-# print(new_trading_symbol)
-
-def convert_new_trading_symbol(new_trading_symbol: str) -> str:
-    match = re.match(r"([A-Z]+) (\d+) ([CP]E) (\d{2} [A-Z]{3} \d{2})", new_trading_symbol)
-    if match:
-        underlying = match.group(1)
-        strike_price = match.group(2)
-        option_type = match.group(3)[0]
-        expiry_date = pd.to_datetime(match.group(4), format='%d %b %y').strftime('%y%m%d')
-    else:
-        raise ValueError("Invalid new trading symbol format")
-
-    trading_symbol = f"{underlying}{expiry_date}{option_type}{strike_price}"
-    return trading_symbol
-
-# # Example usage
-# new_trading_symbol = "NIFTY 22500 CE 27 FEB 25"
-# trading_symbol = convert_new_trading_symbol(new_trading_symbol)
-# print(trading_symbol)
-
-@router.get("/temp")
-async def temp():
-    return {"message": "Hello World"}
-
-class TradingViewPayload(BaseModel):
-    symbol: str
-    price: float
-    condition: str
-    alert_message: str
-
-@router.post("/webhook")
-async def webhook(payload: TradingViewPayload, request: Request):
-    # Log the incoming request for debugging
-    logger.info(f"Received webhook: {payload}")
-    logger.debug(f"Request headers:  {request.headers}")
-    logger.debug(f"Request :  {request}")
-
-    # Optional: You can verify the authenticity of the request here
-    # Example: Verify if the request contains a specific token or secret
-    secret_token = "your-secret-token"
-    received_token = request.headers.get("X-Webhook-Secret")
-
-    if received_token != secret_token:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
-    # Process the payload
-    if payload.condition == "buy":
-        logger.info(f"Trigger Buy action for {payload.symbol} at {payload.price}")
-    elif payload.condition == "sell":
-        logger.info(f"Trigger Sell action for {payload.symbol} at {payload.price}")
-    else:
-        logger.error(f"Unknown condition: {payload.condition}")
-
-    # Respond to TradingView
-    return {"status": "OK"}
-
-
 manager = None
 manDict = None
 scriptDict = {}
@@ -156,6 +81,48 @@ def shutdown_manager_and_scripts():
     logger.info("Manager and all script-related queues cleared successfully.")
 
 
+def convert_trading_symbol(trading_symbol: str) -> str:
+    underlying = re.match(r"[A-Z]+", trading_symbol).group()
+    match = re.search(r"(\d{6})([CP])(\d+)", trading_symbol)
+    if match:
+        expiry = match.group(1)
+        option_type = match.group(2) + 'E'
+        strike_price = match.group(3)
+    else:
+        raise ValueError("Invalid trading symbol format")
+
+    expiry_date = pd.to_datetime(expiry, format='%y%m%d').strftime('%d %b %y').upper()
+
+    new_trading_symbol = f"{underlying} {strike_price} {option_type} {expiry_date}"
+    return new_trading_symbol
+
+# # Example usage
+# trading_symbol = "NIFTY250227C22500"
+# new_trading_symbol = convert_trading_symbol(trading_symbol)
+# print(new_trading_symbol)
+
+def convert_new_trading_symbol(new_trading_symbol: str) -> str:
+    match = re.match(r"([A-Z]+) (\d+) ([CP]E) (\d{2} [A-Z]{3} \d{2})", new_trading_symbol)
+    if match:
+        underlying = match.group(1)
+        strike_price = match.group(2)
+        option_type = match.group(3)[0]
+        expiry_date = pd.to_datetime(match.group(4), format='%d %b %y').strftime('%y%m%d')
+    else:
+        raise ValueError("Invalid new trading symbol format")
+
+    trading_symbol = f"{underlying}{expiry_date}{option_type}{strike_price}"
+    return trading_symbol
+
+# # Example usage
+# new_trading_symbol = "NIFTY 22500 CE 27 FEB 25"
+# trading_symbol = convert_new_trading_symbol(new_trading_symbol)
+# print(trading_symbol)
+
+@router.get("/temp")
+async def temp():
+    return {"message": "Hello World"}
+
 
 class ScriptData(BaseModel):
     authToken: Optional[str] = None
@@ -179,13 +146,12 @@ class ScriptData(BaseModel):
     incrementInProfitForTrail: Optional[float] = None
     trailTakeProfitBy: Optional[float] = None
     trailStopLossBy: Optional[float] = None
+    triggerInterval: Optional[int] = None
+    maxPyramiding: Optional[int] = None
     sqoffEndTime: Optional[str] = None
     # instrumentKey: Optional[str] = None
 
-
 form_data_store: List[ScriptData] = []
-
-
 
 @router.post("/submit_option_form")
 async def submit_form(data: ScriptData):
@@ -193,6 +159,7 @@ async def submit_form(data: ScriptData):
     global frontend_to_server_dict
     global manDict
     global symbol_to_scriptID
+    global form_data_store
     auth_token = data.authToken
 
     logger.info(f"Form Data Received: {data}")
@@ -209,6 +176,7 @@ async def submit_form(data: ScriptData):
 async def get_forms():
     return form_data_store
 
+
 async def event_from_script():
     while True:
         event = await script_to_server_queue.get()
@@ -220,9 +188,11 @@ async def event_from_script():
 
         yield f"data: {json.dumps(event)}\n\n"           # Ensure the data is a JSON string
 
+
 @router.get("/send_sse_to_frontend_from_server")
 async def send_sse_to_frontend_from_server():
     return StreamingResponse(event_from_script(), media_type="text/event-stream")
+
 
 class Payload(BaseModel):
     script_id: str
@@ -257,7 +227,7 @@ class DataRequest(BaseModel):
 @router.post("/send_event_to_server_from_frontend")
 async def send_event_to_server_from_fronted(request: DataRequest):
     global frontend_to_server_dict
-    logger.debug("Data recieved")
+    logger.debug("Data received")
     key = request.key
     data = request.data
     
@@ -268,6 +238,7 @@ async def send_event_to_server_from_fronted(request: DataRequest):
     return {"message": "Data added successfully"}
       
 async def event_stream(key: str):
+    global frontend_to_server_dict
     q = frontend_to_server_dict.get(key)
     if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
@@ -286,16 +257,13 @@ async def event_stream(key: str):
             data = await anyio.to_thread.run_sync(get_or_none)
 
             if data == "__KEEP_ALIVE__":
-                yield f": keep-alive\n\n"
                 continue
 
             if data is None:
                 logger.info(f"Received shutdown signal for {key}")
-                yield f"event: closed\ndata: {{\"message\": \"server shutdown\"}}\n\n"
                 break
 
-            json_data = json.dumps({"message": data})
-            yield f"data: {json_data}\n\n"
+            yield f"data: {data}\n\n"
     finally:
         logger.info(f"SSE stream closed for {key}")
 
@@ -315,6 +283,7 @@ async def get_sse_from_server_to_script(script_id: str):
     
 
 async def trading_view_event_stream(key: str):
+    global tradingview_to_server_dict
     q = tradingview_to_server_dict.get(key)
     if q is None:
         raise HTTPException(status_code=404, detail="Key not found")
@@ -332,16 +301,13 @@ async def trading_view_event_stream(key: str):
             data = await anyio.to_thread.run_sync(get_or_none)
 
             if data == "__KEEP_ALIVE__":
-                yield f": keep-alive\n\n"
                 continue
 
             if data is None:
                 logger.info(f"Received shutdown signal for TradingView {key}")
-                yield f"event: closed\ndata: {{\"message\": \"server shutdown\"}}\n\n"
                 break
 
-            json_data = json.dumps({"message": data})
-            yield f"data: {json_data}\n\n"
+            yield f"data: {json.dumps(data)}\n\n"
     finally:
         logger.info(f"TradingView SSE stream closed for {key}")
 
@@ -368,8 +334,8 @@ class TradingViewMessage(BaseModel):
     symbol: str
     action: str
     exchange: str
-    quantity: int
-    position_size: int
+    # quantity: int
+    # position_size: int
 
 import json
 @router.post("/tradingview")
@@ -383,7 +349,8 @@ def tradingview(message : TradingViewMessage):
         
         dic_message["symbol"] = convert_trading_symbol(dic_message["symbol"])
         script_id_temp = symbol_to_scriptID.get(dic_message["symbol"], None)
-        
+        if script_id_temp is None:
+            raise HTTPException(status_code=404, detail="No active script_id for this symbol")
         if script_id_temp not in tradingview_to_server_dict:
             tradingview_to_server_dict[script_id_temp] = queue.Queue()
         tradingview_to_server_dict[script_id_temp].put(dic_message)

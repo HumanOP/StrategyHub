@@ -40,7 +40,7 @@ const ThemedTooltip = ({ children, tooltip }) => {
         color: theme === "dark" ? "#fff" : "#000",
         padding: "10px",
         borderRadius: "6px",
-        fontSize: "14px",
+        fontSize: "18px",
         whiteSpace: "pre-line",
         zIndex: 1000,
         boxShadow: "0 0 10px rgba(0, 0, 0, 0.25)",

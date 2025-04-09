@@ -79,7 +79,7 @@ async def fetch_market_data(instrument_keys, auth, dic):
     
     # Connect to the WebSocket with SSL context
     async with websockets.connect(response.data.authorized_redirect_uri, ssl=ssl_context) as websocket:
-        logger.info('Connection established')
+        logger.info(f'Connection established for {instrument_keys}')
 
         await asyncio.sleep(1)  # Wait for 1 second
 
@@ -96,7 +96,7 @@ async def fetch_market_data(instrument_keys, auth, dic):
         # Convert data to binary and send over WebSocket
         binary_data = json.dumps(data).encode('utf-8')
         await websocket.send(binary_data)
-        logger.info('Data sent')
+        logger.info(f'Websocket stream started for {instrument_keys}')
         
         # Continuously receive and decode data from WebSocket
         while True:

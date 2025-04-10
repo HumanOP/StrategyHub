@@ -4,6 +4,7 @@ import json
 import requests
 import threading
 from upstox.api.order_api import place_order_api
+from upstox.api.funds import get_avl_cash
 import traceback
 import os
 
@@ -142,7 +143,7 @@ def receive_tradingview_sse(SCRIPT_ID):
 # ==============================
 # HELPER FUNCTIONS
 # ==============================
-def square_off_trade(trade, auth_token):
+def square_off_trade(trade, condition, auth_token):
     """
     Square off a trade by placing a sell order.
     """
@@ -153,12 +154,13 @@ def square_off_trade(trade, auth_token):
         "exchange": trade['exchange'],
         "quantity": trade['quantity'],
         "pricetype": trade['pricetype'],
-        "product": trade['product']
+        "product": trade['product'],
+        "tag": condition
     }
     logger.info(f"Square off order payload: {order_payload}")
     _, response, _ = place_order_api(order_payload, auth_token)
     if response['status'] == 'success':
-        logger.info(f"Trade squared off successfully. Order ID: {trade['order_id']}")
+        logger.info(f"\nTrade squared off successfully. \nDetails: {trade}")
     else:
         logger.error(f"Error while squaring off trade: {response}")
 
@@ -175,8 +177,9 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
     try:
         while True:
             if terminate_script:                    # Handle termination
+                condition = "Terminated"
                 for trade in open_trades:
-                    square_off_trade(trade, auth_token)
+                    square_off_trade(trade, condition, auth_token)
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 square_off_all = False
@@ -186,8 +189,9 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
                 break
 
             if square_off_all:                      # Handle square-off command
+                condition = "Sqoff_all"
                 for trade in open_trades:
-                    square_off_trade(trade, auth_token)
+                    square_off_trade(trade, condition, auth_token)
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 square_off_all = False
@@ -196,8 +200,9 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
 
             current_time = datetime.datetime.now().time()
             if current_time >= sqoff_end_time:      # Square-off at the end time
+                condition = "Sqoff_end_time"
                 for trade in open_trades:
-                    square_off_trade(trade, auth_token)
+                    square_off_trade(trade, condition, auth_token)
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                 open_trades.clear()
                 send_sse_update( 3, "Script terminated at square-off time.",SCRIPT_ID, {"open_trades": len(open_trades)})
@@ -234,19 +239,30 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
             current_timestamp = time.time()
             if alert:
                 alert["action"] = alert["action"].upper()
+                if not (alert["action"] == 'BUY'):
+                    alert = None
+                    logger.error(f"Action in alert is {alert["action"]} so can't take trades.")
+                    continue
                 if current_timestamp - last_trigger_time >= triger_interval and len(open_trades) < max_pyramiding:
                     pricetype = "MARKET"
-                    product = "INTRADAY"
+                    product = "MIS"
                     order_payload = {                                       
                         "symbol": alert["symbol"],
                         "action": alert['action'],
                         "exchange": alert['exchange'],
                         "quantity": quantity,
                         "pricetype": pricetype,
-                        "product": product
+                        "product": product,
+                        "tag": "TV_entry"
                     }
+
+                    avl_cash = get_avl_cash(auth_token)
+                    if (quantity * latest_price >= avl_cash):       # Only for buy trades.
+                        alert = None
+                        logger.error(f"Cash is not available to fire the order. Available Cash: {avl_cash}")
+                        continue
                     
-                    _, response, order_id = place_order_api(order_payload, auth_token)
+                    _, response, order_ids = place_order_api(order_payload, auth_token)
                     logger.info(f"{response['status']}") 
                     logger.debug(f"{response}")
                     if response['status'] == 'success':
@@ -257,46 +273,49 @@ def run_strategy_session(instrument, exchange, quantity, sl_points, tp_points, i
                             "quantity": quantity,
                             "pricetype": pricetype,
                             "product": product,
-                            "order_id": order_id,
+                            "order_ids": order_ids,
                             "entry_price": latest_price,
                             "sl": latest_price - sl_points,
                             "tp": latest_price + tp_points
                         })
                         last_trigger_time = time.time()  # Update last trigger time
-                        logger.info(f"Order placed at {latest_price}, \nOrder ID: {order_id}, \nDetails: {order_payload}")
+                        logger.info(f"\nOrder placed at {latest_price}, \nOrder IDs: {order_ids}, \nDetails: {order_payload}")
                     
                     alert = None    
 
             # Manage open trades
             for trade in list(open_trades):
                 condition = None
-                if trade['action'] == "BUY":
-                    if increment_for_trail not in [None, 0]:
+
+                if trade['action'] == "BUY":            # First check for exit then increment
+                    if latest_price <= trade['sl']:
+                        condition = "SL_hit"
+                    elif latest_price >= trade['tp']:
+                        condition = "TP_hit"
+                
+                    if (increment_for_trail not in [None, 0]) and not condition:
                         if latest_price - trade.get('best_price', trade['entry_price']) >= increment_for_trail:
                             trade['best_price'] = latest_price
                             trade['sl'] += trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else 0
                             trade['tp'] += trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else 0
                     
-                    if latest_price <= trade['sl']:
-                        condition = "Stop Loss"
-                    elif latest_price >= trade['tp']:
-                        condition = "Target Profit"
-                        
+
                 elif trade['action'] == "SELL":
-                    if increment_for_trail not in [None, 0]:
+                    if latest_price >= trade['sl']:
+                        condition = "SL_hit"
+                    elif latest_price <= trade['tp']:
+                        condition = "TP_hit"
+
+                    if (increment_for_trail not in [None, 0]) and not condition:
                         if trade.get('best_price', trade['entry_price']) - latest_price >= increment_for_trail:
                             trade['best_price'] = latest_price
                             trade['sl'] -= trail_stoploss_by if trail_stoploss_by not in [None, 0] and trail_stoploss_by <= increment_for_trail else 0
                             trade['tp'] -= trail_take_profit_by if trail_take_profit_by not in [None, 0] and trail_take_profit_by <= increment_for_trail else 0
                             
-                    if latest_price >= trade['sl']:
-                        condition = "Stop Loss"
-                    elif latest_price <= trade['tp']:
-                        condition = "Target Profit"
                     
                 if condition:
-                    logger.info(f"{condition} hit. Squaring off trade.")
-                    square_off_trade(trade, auth_token)
+                    logger.info(f"{condition} so squaring off trade.")
+                    square_off_trade(trade, condition, auth_token)
                     realised_pnl += {"BUY": 1, "SELL": -1}.get(trade['action']) * trade['quantity'] * (latest_price - trade['entry_price'])
                     open_trades.remove(trade)
                     

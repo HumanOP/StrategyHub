@@ -1,5 +1,6 @@
 import logging
 import os
+from datetime import datetime
 
 # Ensure logs directory exists
 LOG_DIR = "logs"
@@ -34,4 +35,5 @@ logger = setup_logger("backend", "backend.log")
 def get_process_logger():
     """Returns a logger for the current process using its PID, avoiding unnecessary empty log files."""
     pid = os.getpid()
-    return setup_logger(f"process_{pid}", f"{pid}.log")
+    date_str = datetime.now().strftime("%Y-%m-%d")  # e.g., '2025-04-10'
+    return setup_logger(f"process_{pid}", f"{pid}_{date_str}.log")

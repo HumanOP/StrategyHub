@@ -51,17 +51,13 @@ def get_open_position(tradingsymbol, exchange, product, auth):
 
     return net_qty
 
-def place_order_api(data,auth):
+def place_order_api(data, auth):
     AUTH_TOKEN = auth
     BROKER_API_KEY = os.getenv('BROKER_API_KEY')
     data['apikey'] = BROKER_API_KEY
-    # data['symbol'] = "NIFTY2512324000PE"
-    # data['exchange'] = "NSE_FO"
-    
     token = get_token(data['symbol'], data['exchange'])
-    # token = "NSE_FO|39533"
     
-    logger.debug(f"Token : {token}, Symbol : {data['symbol']}, Exchange : {data['exchange']}")
+    logger.debug(f"Firing order with token: {token}, symbol: {data['symbol']}, exchange: {data['exchange']}")
     newdata = transform_data(data, token)  
     headers = {
         'Authorization': f'Bearer {AUTH_TOKEN}',
@@ -79,21 +75,19 @@ def place_order_api(data,auth):
         "transaction_type": newdata['transaction_type'],
         "disclosed_quantity": newdata.get('disclosed_quantity', '0'),
         "trigger_price": newdata.get('trigger_price', '0'),
-        "is_amo": newdata.get('is_amo', 'false')
+        "is_amo": newdata.get('is_amo', False),
+        "slice": newdata.get('slice', True)
     })
 
-    # print(payload)
-
-    # conn = http.client.HTTPSConnection("api.upstox.com")
-    conn = http.client.HTTPSConnection("api.upstox.com")
-    conn.request("POST", "/v2/order/place", payload, headers)
+    conn = http.client.HTTPSConnection("api-hft.upstox.com")
+    conn.request("POST", "/v3/order/place", payload, headers)
     res = conn.getresponse()
     response_data = json.loads(res.read().decode("utf-8"))
     if response_data['status'] == 'success':
-        orderid = response_data['data']['order_id']
+        orderids = response_data['data']['order_ids']
     else:
-        orderid = None
-    return res, response_data, orderid
+        orderids = None
+    return res, response_data, orderids
 
 def place_smartorder_api(data,auth):
 

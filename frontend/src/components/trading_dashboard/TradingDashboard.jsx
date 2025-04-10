@@ -7,7 +7,7 @@ import OptionFormScript3Tv from "../forms/OptionFormScript3Tv";
 import { ThemeContext } from "../../context/ThemeContext";
 import env from "react-dotenv";
 
-const TradingDashboard = ({ marginData }) => {
+const TradingDashboard = ({ marginData, refreshFormData }) => {
   const { theme } = useContext(ThemeContext);
   const [selectedForm, setSelectedForm] = useState(null);
   const [showFormOptions, setShowFormOptions] = useState(false);
@@ -127,9 +127,9 @@ const TradingDashboard = ({ marginData }) => {
                 >
                   <FiX />
                 </button>
-                {selectedForm === "script1" && <OptionFormScript1 />}
-                {selectedForm === "script2" && <OptionFormScript2 />}
-                {selectedForm === "script3_tv" && <OptionFormScript3Tv />}
+                {selectedForm === "script1" && <OptionFormScript1 onSubmit={refreshFormData} />}
+                {selectedForm === "script2" && <OptionFormScript2 onSubmit={refreshFormData} />}
+                {selectedForm === "script3_tv" && <OptionFormScript3Tv onSubmit={refreshFormData} />}
               </div>
             )}
           </div>

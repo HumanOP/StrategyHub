@@ -37,7 +37,8 @@ const handleSubmit = async (e) => {
         if (!response.data) {
             throw new Error("Failed to submit form");
         }
-        
+
+        if (onSubmit) onSubmit();
         alert("Form submitted successfully!");
         setFormData({
             scriptName: "Script2",
@@ -54,7 +55,6 @@ const handleSubmit = async (e) => {
             // trailTpStep: "",
             // trailTp: "",
         });
-        // onSubmit() 
         
     } catch (error) {
         console.log(error);

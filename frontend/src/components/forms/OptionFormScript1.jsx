@@ -43,6 +43,8 @@ const OptionFormScript1 = ({ onSubmit }) => {
             if (!response.data) {
                 throw new Error("Failed to submit form");
             }
+
+            if (onSubmit) onSubmit();
             alert("Form submitted successfully!");
             setFormData({
                 scriptName: "Script1",
@@ -63,7 +65,6 @@ const OptionFormScript1 = ({ onSubmit }) => {
                 gridInterval: "",
                 sqoffEndTime: "",
             });
-            // onSubmit();
         } catch (error) {
             console.error(error);
             alert("An error occurred while submitting the form: " + error.message);

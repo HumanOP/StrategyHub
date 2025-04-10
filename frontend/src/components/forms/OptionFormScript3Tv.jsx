@@ -41,7 +41,12 @@ const OptionFormScript3_tv = ({ onSubmit }) => {
             if (!response.data) {
                 throw new Error("Failed to submit form");
             }
-            alert("Form submitted successfully!");
+            
+            if (onSubmit) onSubmit(); // let React do its state updates
+
+            setTimeout(() => {
+                alert("Form submitted successfully!");
+            }, 1000); // let React finish first
             setFormData({
                 scriptName: "Script3_tv",
                 underlyingName: "",
@@ -59,7 +64,6 @@ const OptionFormScript3_tv = ({ onSubmit }) => {
                 maxPyramiding: "2",
                 sqoffEndTime: "",
             });
-            // onSubmit();
         } catch (error) {
             console.error(error);
             alert("An error occurred while submitting the form: " + error.message);

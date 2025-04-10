@@ -38,7 +38,7 @@ function DashboardPage() {
     
     const thStyles = {
         padding: '12px',
-        textAlign: 'left',
+        textAlign: 'center',
         backgroundColor: theme === 'dark' ? '#2d2d44' : '#f4f4f4',
         color: textColor,
         borderBottom: theme === 'dark' ? '1px solid #444' : '2px solid #ccc',
@@ -47,7 +47,7 @@ function DashboardPage() {
     const tdStyles = {
         padding: '10px',
         borderBottom: theme === 'dark' ? '1px solid #333' : '1px solid #ccc',
-        textAlign: 'left',
+        textAlign: 'center',
     };
 
     const [isHovered, setIsSquareOffHovered] = useState(false);
@@ -76,52 +76,34 @@ function DashboardPage() {
         borderRadius: '4px',
         transition: 'background-color 0.3s',
     };
+
+    const loadPositions = async () => {
+        try {
+            setLoading(true);
+
+            const data = await fetchMarginData();
+            console.log("data", data);
+            setMarginData(data.margin_data);
+        } catch (err) {
+            setError('Failed to fetch holdings');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const loadOptionForms = async () => {
+        try {
+            const tabledata = await fetchOptionForms();
+            setOptionFormsTableData(tabledata);
+            console.log("table", tabledata);
+        } catch (err) {
+            console.log(err);
+        }
+    };
     
 
-
-
     useEffect(() => {
-        const loadPositions = async () => {
-            try {
-                setLoading(true);
-
-                const data = await fetchMarginData();
-                console.log("data", data);
-                // const data = {
-                //     availablecash: 100000,
-                //     collateral: 50000,
-                //     m2munrealized: 25000,
-                //     m2mrealized: 25000,
-                //     marginutilized: 10000,
-                //     utiliseddebits: 90000
-                // };
-
-
-                // setMarginData(data); // Adjust based on your API structure
-                setMarginData(data.margin_data); // Adjust based on your API structure
-            } catch (err) {
-                setError('Failed to fetch holdings');
-            } finally {
-                setLoading(false);
-            }
-        };
-
         loadPositions();
-    }, []);
-
-    useEffect(() => {
-        const loadOptionForms = async () => {
-            try {
-                const tabledata = await fetchOptionForms();
-                setOptionFormsTableData(tabledata);
-                console.log("table", tabledata);
-                console.log("check1")
-            } catch (err) {
-                console.log(err);
-                console.log("check2")
-            }
-        };
-
         loadOptionForms();
     }, []);
 
@@ -278,7 +260,7 @@ function DashboardPage() {
 
     return (
         <div style={containerStyles}>
-            <TradingDashboard marginData={marginData} />
+            <TradingDashboard marginData={marginData} refreshFormData={loadOptionForms} />
             <div>
                 <table style={tableStyles}>
                     <thead>
@@ -321,13 +303,13 @@ function DashboardPage() {
                                             ['gridInterval'],
                                             ['trailTakeProfitBy'],
                                             ['trailStopLossBy'],
-                                            ['sqoffEndTime', 'SqOff Time']
+                                            ['sqoffEndTime', 'Square Off Time']
                                             ].map(([key, label]) => row[key] && `${label || formatLabel(key)}: ${row[key]}`).filter(Boolean).join('\n')}                                
                                     >
                                         {`${row.underlyingName} ${formatExpiry(row.expiry)} ${row.strikePrice} ${getOptionTypeLabel(row.optionType)}` || 'N/A'}
                                     </ThemedTooltip>
                                 </td>
-                                <td style={tdStyles}>{row.open_trades}</td>
+                                <td style={tdStyles}>{row.open_trades === "N/A" || row.open_trades == null ? 0 : row.open_trades}</td>
                                 <td style={tdStyles}>
                                     <ThemedTooltip
                                         tooltip={
@@ -339,10 +321,10 @@ function DashboardPage() {
                                             row.TP && `TP: ${row.TP}`
                                             ].filter(Boolean).join('\n')}                                
                                     >
-                                        {row.latest_price}
+                                        {row.latest_price === "N/A" || row.latest_price == null ? "-" : row.latest_price}
                                     </ThemedTooltip>
                                 </td>
-                                <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green' }}>
+                                <td style={{ ...tdStyles, color: row.type !=='1' ? 'red' : 'green', fontWeight: 'bold'}}>
                                     {row.type !== '1' ? 'Inactive' : 'Active'}
                                 </td>
                                 <td style={tdStyles}>

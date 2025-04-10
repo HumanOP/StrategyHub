@@ -12,10 +12,7 @@ def authenticate_broker(code):
         BROKER_API_SECRET = os.getenv('BROKER_API_SECRET')
         REDIRECT_URL = os.getenv('REDIRECT_URL')
         
-        logger.info(BROKER_API_KEY)
-        logger.info(BROKER_API_SECRET)
-        logger.info(REDIRECT_URL)
-        
+        logger.info(f"Ther user broker key is {BROKER_API_KEY}")
 
         url = 'https://api.upstox.com/v2/login/authorization/token'
         data = {

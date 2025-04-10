@@ -1,4 +1,3 @@
-#Mapping OpenAlgo API Request https://openalgo.in/docs
 #Mapping Upstox Broking Parameters https://upstox.com/developer/api-documentation/orders
 
 def transform_data(data,token):
@@ -11,19 +10,15 @@ def transform_data(data,token):
         "product": map_product_type(data["product"]),
         "validity":"DAY",
         "price": data.get("price", "0"),
-        "tag": "string",
+        "tag":  data.get("tag", "string"),
         "instrument_token": token,
         "order_type": map_order_type(data["pricetype"]),
         "transaction_type": data['action'].upper(),
         "disclosed_quantity": data.get("disclosed_quantity", "0"),  
         "trigger_price": data.get("trigger_price", "0"),
-        "is_amo": "false"  # Assuming false as default; you might need logic to handle this if it can vary
+        "is_amo": False,  
+        "slice": True
     }
-
-
-    # Extended mapping for fields that might need conditional logic or additional processing
-    transformed["disclosed_quantity"] = data.get("disclosed_quantity", "0")
-    transformed["trigger_price"] = data.get("trigger_price", "0")
     
     return transformed
 

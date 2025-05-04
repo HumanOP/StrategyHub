@@ -1,5 +1,6 @@
 import "./App.css";
 import { Routes, Route, useLocation } from "react-router-dom";
+import { useState } from "react";
 import HomePage from "./pages/HomePage";
 import DashboardPage from "./pages/DashboardPage";
 import SignInPage from "./pages/SingInPage";
@@ -17,7 +18,10 @@ import { ThemeProvider } from "./context/ThemeContext";
 
 function App() {
   const location = useLocation();
-
+  // const [brokersecret, setBrokerSecret] = useState(null);
+  // const [brokerApiKey, setBrokerApiKey] = useState(null);
+  // console.log("brokersecret", brokersecret);
+  // console.log("brokerApiKey", brokerApiKey);
   return (
     <ThemeProvider>
       <div className="App">

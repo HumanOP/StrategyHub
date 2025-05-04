@@ -3,7 +3,7 @@ import React, { createContext, useEffect, useState } from "react";
 export const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(sessionStorage.getItem("theme") || "light");
+  const [theme, setTheme] = useState(sessionStorage.getItem("theme") || "dark");
 
   useEffect(() => {
     document.documentElement.classList.remove("light", "dark");

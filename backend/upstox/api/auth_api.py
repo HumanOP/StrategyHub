@@ -6,12 +6,15 @@ from logger_config import logger
 
 load_dotenv()
 
-def authenticate_broker(code):
+def authenticate_broker(code, brokerSecret, brokerApiKey):
     try:
+        os.environ["BROKER_API_KEY"] = brokerApiKey
+        os.environ["BROKER_API_SECRET"] = brokerSecret
         BROKER_API_KEY = os.getenv('BROKER_API_KEY')
         BROKER_API_SECRET = os.getenv('BROKER_API_SECRET')
         REDIRECT_URL = os.getenv('REDIRECT_URL')
-        
+        print(f"Broker API Key: {BROKER_API_KEY}")
+        print(f"Broker API Secret: {BROKER_API_SECRET}")
         logger.info(f"Ther user broker key is {BROKER_API_KEY}")
 
         url = 'https://api.upstox.com/v2/login/authorization/token'

@@ -4,7 +4,7 @@ import { ThemeContext } from "../../context/ThemeContext";
 
 const Navbar = () => {
     const { theme, toggleTheme } = useContext(ThemeContext);
-    const pages = ["Dashboard", "Holdings", "Orderbook", "Positions", "Tradebook"];
+    const pages = ["Dashboard", "Holdings", "Orderbook", "Positions", "Tradebook", "TvJSON"];
 
     // Get the current theme from sessionStorage (default to light)
     // const [theme, setTheme] = useState(sessionStorage.getItem("theme") || "light");

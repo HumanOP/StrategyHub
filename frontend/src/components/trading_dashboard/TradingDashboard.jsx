@@ -7,11 +7,14 @@ import OptionFormScript3Tv from "../forms/OptionFormScript3Tv";
 import { ThemeContext } from "../../context/ThemeContext";
 import env from "react-dotenv";
 
-const TradingDashboard = ({ marginData, refreshFormData }) => {
+const TradingDashboard = ({ marginData, refreshFormData}) => {
   const { theme } = useContext(ThemeContext);
   const [selectedForm, setSelectedForm] = useState(null);
   const [showFormOptions, setShowFormOptions] = useState(false);
   const authToken = sessionStorage.getItem("authToken");
+  const [apiKey, setApiKey] = useState('');
+  const [secret, setSecret] = useState('');
+  
   const dropdownRef = useRef(null);
 
   useEffect(() => {
@@ -27,8 +30,16 @@ const TradingDashboard = ({ marginData, refreshFormData }) => {
     };
   }, []);
 
-  const handleConnect = () => {
-    const clientId = env.BROKER_API_KEY;
+  const handleConnect = (e) => {
+    e.preventDefault();
+    const clientId = apiKey;
+    // setBrokerSecret(secret);
+    // setBrokerApiKey(clientId);
+    console.log("secret",secret);
+    console.log("apiKey",clientId);
+    sessionStorage.setItem("brokerSecret", secret);
+    sessionStorage.setItem("brokerApiKey", clientId);
+
     const redirectUri = encodeURIComponent(env.REDIRECT_URL);
     console.log(clientId);
     console.log(redirectUri);
@@ -42,13 +53,61 @@ const TradingDashboard = ({ marginData, refreshFormData }) => {
       }`}
     >
       {!authToken ? (
-        <div className="flex justify-center items-center h-screen">
-          <button
+      
+        <div className=" justify-center items-center h-screen">
+             <form
+      onSubmit={handleConnect}
+      className={`max-w-md mx-auto mt-10 p-6 border rounded-lg shadow-md
+        ${theme==="dark" ? 'bg-gray-900 border-gray-700 text-white' : 'bg-white border-gray-300 text-gray-900'}
+      `}
+    >
+      <h2 className="text-2xl font-semibold mb-6 text-center">Broker Credentials</h2>
+
+      <div className="mb-4">
+        <label className="block mb-2">Broker API Key</label>
+        <input
+          type="pasword"
+          value={apiKey}
+          onChange={(e) => setApiKey(e.target.value)}
+          required
+          className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2
+            ${theme === "dark"
+              ? 'bg-gray-800 border-gray-600 text-white focus:ring-blue-400'
+              : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500'}
+          `}
+        />
+      </div>
+
+      <div className="mb-6">
+        <label className="block mb-2">Broker Secret</label>
+        <input
+          type="password"
+          value={secret}
+          onChange={(e) => setSecret(e.target.value)}
+          required
+          className={`w-full px-4 py-2 border rounded-md focus:outline-none focus:ring-2
+            ${theme === "dark"
+              ? 'bg-gray-800 border-gray-600 text-white focus:ring-blue-400'
+              : 'bg-white border-gray-300 text-gray-900 focus:ring-blue-500'}
+          `}
+        />
+      </div>
+
+      <button
+        type="submit"
+                    className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-transform"
+
+      >
+        Connect to Broker
+      </button>
+    </form>
+
+          {/* <button
             onClick={handleConnect}
             className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-700 text-white font-semibold rounded-lg shadow-lg hover:scale-105 transition-transform"
           >
             Connect to Broker
-          </button>
+          </button> */}
         </div>
       ) : (
         <div className="container mx-auto">

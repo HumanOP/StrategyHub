@@ -8,9 +8,14 @@ const UpstoxCallback = () => {
         const params = new URLSearchParams(window.location.search);
         const code = params.get("code");
         console.log(code);
+        const brokerSecret = sessionStorage.getItem("brokerSecret");
+        const brokerApiKey = sessionStorage.getItem("brokerApiKey");
+
+        console.log("brokerSecret", brokerSecret);
+        console.log("brokerApiKey", brokerApiKey);
 
         if (code) {
-            fetch(`http://localhost:8000/broker_connect?code=${code}`)
+            fetch(`http://localhost:8000/broker_connect?code=${code}&brokerSecret=${brokerSecret}&brokerApiKey=${brokerApiKey}`)
                 .then((response) => response.json())
                 .then((data) => {
                     console.log(data);

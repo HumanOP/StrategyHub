@@ -168,9 +168,9 @@ def delete_upstox_temp_data(input_path, output_path):
             # Delete the file
             os.remove(input_path)
             os.remove(output_path)
-            logger.info(f"The temporary file {input_path} and  {output_path} has been deleted.")
+            logger.info(f"The temporary file {input_path} and {output_path} has been deleted.")
         else:
-            logger.info(f"The temporary file {input_path} and  {output_path} does not exist.")
+            logger.info(f"The temporary file {input_path} and {output_path} does not exist.")
     except Exception as e:
         logger.error(f"An error occurred while deleting the file: {e}")
     
@@ -181,8 +181,8 @@ def master_contract_download():
     logger.info("Downloading Master Contract")
     url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.json.gz'
     # url = 'https://assets.upstox.com/market-quote/instruments/exchange/complete.csv.gz'
-    input_path = 'tmp/temp_upstox.json.gz'
-    output_path = 'tmp/upstox.json'
+    input_path = 'temp_upstox.json.gz'
+    output_path = 'upstox.json'
     try:
         download_and_unzip_upstox_data(url, input_path, output_path)
         token_df = process_upstox_json(output_path)

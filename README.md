@@ -23,7 +23,9 @@ A responsive dashboard built with **React**, **TypeScript**, and **MUI** for rea
 
 ### Configuration
 
-Ensure all environment variables are correctly configured in the `.env` file for the backend and `env.js` (or build-time variables) for the frontend. Key configurations include:
+Ensure all environment variables are correctly configured. Create a `.env` file in both `backend` and `frontend` directories (use `.env.sample` as a reference).
+
+Key configurations include:
 -   `USERS_DATABASE_URL`
 -   `BROKER_API_KEY`
 -   `REDIRECT_URL`

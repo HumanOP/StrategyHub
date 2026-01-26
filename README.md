@@ -19,7 +19,7 @@ A responsive dashboard built with **React**, **TypeScript**, and **MUI** for rea
 -   **Visualization**: Dynamic ordering and position tracking.
 -   **State Management**: Optimized for high-frequency updates using modern React patterns.
 
-## deployment
+## Deployment
 
 ### Configuration
 

@@ -1,5 +1,37 @@
-# User_Trading_App
+# StrategyHub
 
-Trading Script Deployment and Monitoring Application
+StrategyHub is an algorithmic trading platform integrating real-time market data with a strategy execution engine. It facilitates automated trading and order management using a FastAPI backend for data processing and a React-based interface for monitoring.
 
-since we have instrument key linked process id we cant run multiple scripts for same instrument key
+## System Architecture
+
+### Backend Engine
+The core trading logic is implemented in **Python (FastAPI)**, designed for asynchronous order handling and real-time data streaming.
+-   **Integration**: Direct connection to Upstox API for market data feeds and order execution.
+-   **Data Persistence**: SQLite with SQLAlchemy ORM for transaction logs and user data.
+-   **Security**: JWT-based authentication and secure credential management.
+-   **Components**:
+    -   `master_contract_download`: Automated syncing of instrument keys and contract details.
+    -   `run_script`: Strategy execution manager.
+    -   `broker_connect`: Interfacing layer for broker APIs.
+
+### Frontend Interface
+A responsive dashboard built with **React**, **TypeScript**, and **MUI** for real-time strategy monitoring.
+-   **Visualization**: Dynamic ordering and position tracking.
+-   **State Management**: Optimized for high-frequency updates using modern React patterns.
+
+## deployment
+
+### Configuration
+
+Ensure all environment variables are correctly configured in the `.env` file for the backend and `env.js` (or build-time variables) for the frontend. Key configurations include:
+-   `USERS_DATABASE_URL`
+-   `BROKER_API_KEY`
+-   `REDIRECT_URL`
+
+### Execution
+
+The system is designed to be run as a distributed service or a monolithic local instance. Use the provided `setup_run.bat` for typical environment initialization on Windows systems.
+
+## Contribution
+
+For major changes, please open an issue first to discuss what you would like to change. Ensure to update tests as appropriate.
